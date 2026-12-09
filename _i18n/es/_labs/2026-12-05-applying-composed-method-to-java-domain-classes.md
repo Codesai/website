@@ -5,7 +5,7 @@ date: 2026-12-05 00:00:00 +01:00
 author: Manuel Rivero
 linkedin: https://www.linkedin.com/in/manuel-rivero-54411271/
 written_in: english
-categories: [Agentic-AI, AI experiments]
+categories: [Agentic-AI, AI experiments, Refactoring, Object-Oriented Design]
 ---
 
 In this session, we asked a coding agent to review the public methods of some domain classes it had recently created. 

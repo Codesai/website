@@ -5,7 +5,7 @@ date: 2026-11-02 17:00:00.000000000 +01:00
 author: Manuel Rivero
 linkedin: https://www.linkedin.com/in/manuel-rivero-54411271/
 written_in: english
-categories: [Agentic-AI, AI experiments]
+categories: [Agentic-AI, AI experiments, Testing, Mutation Testing]
 ---
 
 While using the test-protection assessment skill, we came across a mutation report in which seven mutants were reported as surviving.
