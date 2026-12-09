@@ -129,6 +129,21 @@ JavaScript and is keyboard accessible. The summary is visible in the collapsed
 state; the transcript is already present in the HTML and appears unchanged when
 expanded.
 
+## Render a transcript table
+
+Capture the table as Markdown separately from the surrounding transcript. Pass
+it as `table` and give the scrollable region an accessible `table_label`. Use
+`after_table` for the transcript text that follows the table.
+
+```liquid
+{% capture table %}
+| Aspect | Current design | Proposed design |
+| --- | --- | --- |
+| Cohesion | Rule spans several classes. | One class owns the rule. |
+{% endcapture %}
+{% include agent-message.html role="agent" content=before table=table table_label="Design comparison" after_table=after %}
+```
+
 ## Collapse a group of messages
 
 Capture the rendered message includes, not raw transcript text, and give that
@@ -204,7 +219,7 @@ The command confirmed the branch is protected by its direct tests.
   secondary exchanges.
 - Always route transcript text through `agent-message.html`; do not place it
   directly in `agent-details.html`.
-- Do not use `markdownify` for transcripts. It would interpret and potentially
-  reformat the original text.
+- Pass transcript prose through `content` or `after_table` to preserve it
+  verbatim. The explicit `table` parameter renders Markdown as an HTML table.
 - Copying the code area preserves the body text. The visual role label is not
   part of that text.

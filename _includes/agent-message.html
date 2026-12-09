@@ -14,6 +14,14 @@
     <summary>{{ include.summary | default: label | escape }}</summary>
   {% endif %}
   <pre class="agent-message__content"><code>{{ include.content | escape }}</code></pre>
+  {% if include.table %}
+  <div class="agent-message__table" role="region" aria-label="{{ include.table_label | default: 'Transcript table' | escape }}" tabindex="0">
+    {{ include.table | escape | markdownify }}
+  </div>
+  {% endif %}
+  {% if include.after_table %}
+  <pre class="agent-message__content"><code>{{ include.after_table | escape }}</code></pre>
+  {% endif %}
   {% if include.activity %}
   <div class="agent-message__activity">
     {{ include.activity }}

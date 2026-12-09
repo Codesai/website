@@ -59,7 +59,7 @@ The following session shows how the agent investigated the mutation results, ide
 {% include agent-message.html role="agent" content=dry_run_status %}
 
 {% capture mutation_run %}• Ran npm run test:mutation:target -- src/app/pages/forecast/ForecastPage/tables/CommercialForecast/ForecastParameterRow/ConnectedForecastParameterRow.tsx tests/app/pages/forecast/ForecastPage/tables/CommercialForecast/ExtraDepartmentRows/SubscribedExtraDepartmentRows.sp…
-  └ 14:01:04 (1172517) INFO HtmlReporter Your report can be found at: file:///home/trikitrok/Documentos/Trabajo/codesai/Dreamplace/CdE/app-cde/frontend/reports/mutation/mutation.html
+  └ 14:01:04 (1172517) INFO HtmlReporter Your report can be found at: frontend/reports/mutation/mutation.html
     14:01:04 (1172517) INFO MutationTestExecutor Done in 42 seconds.
     test:mutation:target: Stryker reported 29 mutant(s).{% endcapture %}
 {% include agent-message.html role="tool" content=mutation_run collapsible="true" summary="Show" %}

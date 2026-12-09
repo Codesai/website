@@ -646,17 +646,17 @@ The private setters served a different purpose. They were introduced after PMD f
                                                                                                                                                                                                                                                                              
   Here is the exact breakdown of why they exist and how they are used:                                                                                                                                                                                                       
   ──────                                                                                                                                                                                                                                                                     
-  ### 1. Getters: Only id() was used (and even that isn't strictly necessary)                                                                                                                                                                                                
-                                                                                                                                                                                                                                                                             
-   Getter                                                                                  │ Used in Production?                                                                    │ Where / Why
-  ─────────────────────────────────────────────────────────────────────────────────────────┼────────────────────────────────────────────────────────────────────────────────────────┼────────────────────────────────────────────────────────────────────────────────────────
-   id()                                                                                    │ Yes                                                                                    │ Only in HotelScenarios.get() and contains(): scenario.id().equals(id).
-   name()                                                                                  │ No                                                                                     │ Zero usages in src/main.
-   description()                                                                           │ No                                                                                     │ Zero usages in src/main.
-   isDefault()                                                                             │ No                                                                                     │ Zero usages in src/main.
-   isActive()                                                                              │ No                                                                                     │ Zero usages in src/main.
-                                                                                                                                                                                                                                                                             
-  Why aren't name(), description(), etc. used?                                                                                                                                                                                                                               
+  ### 1. Getters: Only id() was used (and even that isn't strictly necessary){% endraw %}{% endcapture %}
+{% capture accessors_table -%}
+| Getter | Used in Production? | Where / Why |
+| --- | --- | --- |
+| id() | Yes | Only in HotelScenarios.get() and contains(): scenario.id().equals(id). |
+| name() | No | Zero usages in src/main. |
+| description() | No | Zero usages in src/main. |
+| isDefault() | No | Zero usages in src/main. |
+| isActive() | No | Zero usages in src/main. |
+{%- endcapture %}
+{% capture accessors_followup %}{% raw %}  Why aren't name(), description(), etc. used?
   Because toDto() already exports the entire immutable ScenarioDto snapshot. All consumers (the repository, the use case, controllers) read fields from the DTO, not directly from the internal entity.                                                                      
                                                                                                                                                                                                                                                                              
   Furthermore, instead of exposing scenario.id(), we could simply have:                                                                                                                                                                                                      
@@ -743,7 +743,7 @@ The private setters served a different purpose. They were introduced after PMD f
     }
   
   Zero getters, zero setters, pure encapsulation. Would you like me to clean up HotelScenario to look like this?{% endraw %}{% endcapture %}
-{% include agent-message.html role="agent" content=accessors_proposal %}
+{% include agent-message.html role="agent" content=accessors_proposal table=accessors_table table_label="Getter usage in production" after_table=accessors_followup %}
 
 {% capture approval %}{% raw %}> go ahead{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=approval %}

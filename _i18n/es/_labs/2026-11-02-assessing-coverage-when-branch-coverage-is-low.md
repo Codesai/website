@@ -34,16 +34,18 @@ The session below shows what happens when the agent using the test protection sk
 
 {% capture insufficient_assessment %}## Assessment: insufficiently covered
 
-Targeted coverage for load-events.ts (src/app/app-shell/load-events.ts:22):
+Targeted coverage for load-events.ts (src/app/app-shell/load-events.ts:22):{% endcapture %}
 
+{% capture insufficient_assessment_table -%}
 | Metric | Result |
 |---|---:|
 | Statements | 100% |
 | Lines | 100% |
 | Functions | 100% |
 | Branches | 73.52% (25/34) |
+{%- endcapture %}
 
-The direct tests in events.spec.ts (tests/app/app-shell/events.spec.ts:34) cover normal request/success/failure flows, URL vs payload hotel selection, Forecast vs Standards loading, and all app-version formatting cases.
+{% capture insufficient_assessment_followup %}The direct tests in events.spec.ts (tests/app/app-shell/events.spec.ts:34) cover normal request/success/failure flows, URL vs payload hotel selection, Forecast vs Standards loading, and all app-version formatting cases.
 
 Meaningful missing branches:
 
@@ -51,7 +53,7 @@ Meaningful missing branches:
 - Load requests with hotelChanged: true (src/app/app-shell/load-events.ts:99): neither Forecast nor non-Forecast request is verified to emit a success event carrying true.
 
 I did not run mutation testing because relevant branch coverage is not yet high enough; it would mostly report noise from these untested paths.{% endcapture %}
-{% include agent-message.html role="agent" content=insufficient_assessment %}
+{% include agent-message.html role="agent" content=insufficient_assessment table=insufficient_assessment_table table_label="Targeted coverage for load-events.ts" after_table=insufficient_assessment_followup %}
 
 The agent used branch coverage to decide whether to proceed with mutation testing.
 
@@ -95,7 +97,7 @@ After we asked the agent to improve coverage, it added characterization tests fo
 Branch coverage reached 100%, so the agent proceeded to mutation testing.
 
 {% capture mutation_first %}• Ran npm run test:mutation:target -- src/app/app-shell/load-events.ts tests/app/app-shell/events.spec.ts
-  └ 17:28:11 (2307465) INFO HtmlReporter Your report can be found at: file:///home/trikitrok/Documentos/Trabajo/codesai/Dreamplace/CdE/app-cde/frontend/reports/mutation/mutation.html
+  └ 17:28:11 (2307465) INFO HtmlReporter Your report can be found at: frontend/reports/mutation/mutation.html
     17:28:11 (2307465) INFO MutationTestExecutor Done in 1 minute and 14 seconds.
     test:mutation:target: Stryker reported 84 mutant(s).{% endcapture %}
 {% include agent-message.html role="tool" content=mutation_first collapsible="true" summary="Show" %}

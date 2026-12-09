@@ -199,7 +199,7 @@ With the bug fixed, the agent decided to apply [our test-coverage-improvement sk
 {% include agent-message.html role="agent" content=mutation_plan %}
 
 {% capture mutation_tools %}{% raw %}• Ran pgrep -af 'stryker|run-targeted-mutation' || true
-  └ 1 codex-linux-sandbox --sandbox-policy-cwd /home/trikitrok/Documentos/Trabajo/codesai/Dreamplace/CdE/app-cde/frontend --command-cwd /home/trikitrok/Documentos/Trabajo/codesai/Dreamplace/CdE/app-cde/frontend --permission-profile {"type":"managed","file_system":{"type"…
+  └ 1 codex-linux-sandbox --sandbox-policy-cwd [checkout]/frontend --command-cwd [checkout]/frontend --permission-profile {"type":"managed","file_system":{"type"…
     2 /bin/bash -c pgrep -af 'stryker|run-targeted-mutation' || true
 • Ran find reports -maxdepth 3 -type f -printf '%p\n' 2>/dev/null | sort | tail -30 && find .stryker-tmp -maxdepth 2 -type f -printf '%p\n' 2>/dev/null | head -20 && git status --short
   └ .stryker-tmp/sandbox-IgV8kr/package.json
@@ -208,7 +208,7 @@ With the bug fixed, the agent decided to apply [our test-coverage-improvement sk
 • Exited (status 127) jq '{schemaVersion, thresholds, files: (.files | to_entries | map({file: .key, mutants: ([.value.mutants[] | {status, mutatorName, location, description}] | group_by(.status) | map({status: .[0].status, count: length}))}))}' reports/mutation/mutatio…
   └ /bin/bash: jq: orden no encontrada
 • Ran npm run test:mutation:target -- src/app/pages/forecast/domain/forecastInputValidation.ts tests/app/pages/forecast/domain/forecastInputValidation.spec.ts
-  └ 09:28:48 (329447) INFO HtmlReporter Your report can be found at: file:///home/trikitrok/Documentos/Trabajo/codesai/Dreamplace/CdE/app-cde/frontend/reports/mutation/mutation.html
+  └ 09:28:48 (329447) INFO HtmlReporter Your report can be found at: frontend/reports/mutation/mutation.html
     09:28:48 (329447) INFO MutationTestExecutor Done in 48 seconds.
     test:mutation:target: Stryker reported 50 mutant(s).
 • Ran node -e 'const r=require("./reports/mutation/mutation.json"); for (const [file,data] of Object.entries(r.files)) { const counts={}; for (const mutant of data.mutants) counts[mutant.status]=(counts[mutant.status]||0)+1; console.log(file, JSON.stringify(counts)); for…
