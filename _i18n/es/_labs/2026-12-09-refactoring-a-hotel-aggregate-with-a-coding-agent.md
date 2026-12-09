@@ -5,7 +5,7 @@ date: 2026-12-09 00:00:00 +01:00
 author: Manuel Rivero
 linkedin: https://www.linkedin.com/in/manuel-rivero-54411271/
 written_in: english
-categories: [Agentic-AI, AI experiments, Refactoring, Object-Oriented Design, Testing]
+categories: [Agentic-AI, AI experiments, Refactoring, Object-Oriented Design, Testing, DDD]
 ---
 
 In this lab, we work with a coding agent to refactor the Java code that manages a hotel's scenarios. We start by pointing out [feature envy](https://refactoring.guru/smells/feature-envy) in `Hotel` and proposing a domain collection. Then we ask the agent to compare designs, show how they read in the full class, and check which methods production code actually uses.
