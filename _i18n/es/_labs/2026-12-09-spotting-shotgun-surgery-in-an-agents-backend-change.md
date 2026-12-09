@@ -5,7 +5,7 @@ date: 2026-12-09 00:00:00 +01:00
 author: Manuel Rivero
 linkedin: https://www.linkedin.com/in/manuel-rivero-54411271/
 written_in: english
-categories: [Agentic-AI, AI experiments, Refactoring, Object-Oriented Design, Code Smells]
+categories: [Agentic-AI, AI experiments, Refactoring, Object-Oriented Design, Code Smells, DDD]
 ---
 
 In this session, we ask a coding agent to enforce a domain constraint in the frontend and backend. Both implementations pass their checks, but the backend diff shows one rule spread across several domain classes. We propose a new domain abstraction and ask the agent to compare the two designs. The review leads us to a more cohesive design. The way we enforce the invariant then prompts us to reconsider the design of the `Scenario` aggregate itself.
