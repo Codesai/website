@@ -48,9 +48,14 @@ We also have a fourth file, `state-batteries.ts`. It's a regular TypeScript modu
 
 ## Typing event handlers.
 
-An `EventDescription` is either a string event ID or an object with an `id` and an optional `payload`. A `CoeffectDescription` follows a similar structure, but its optional configuration is called `data`.
+| Type | What it describes |
+| --- | --- |
+| `EventDescription` | A string event ID or an object with an `id` and an optional `payload`. |
+| `CoeffectDescription` | A string coeffect ID or an object with an `id` and optional configuration in `data`. |
+| `Coeffects` | The resolved inputs passed to a handler, keyed by name with `unknown` values. |
+| `Effects` | The handler's returned map from effect IDs to effect data. |
 
-The resolved `Coeffects` passed to a handler are a record with `unknown` values. `Effects` describes the map from effect IDs to the data needed to perform them. A handler can also return `null`, `undefined`, or nothing when there are no effects to run. An empty effect map serves the same purpose.
+A handler can return an empty effect map, `null`, `undefined`, or nothing when there are no effects to run.
 
 We used generics to let each event handler declare its payload and return type (simplified here):
 
@@ -69,7 +74,9 @@ The brackets around `TPayload` and `NoPayload` make the conditional check the pa
 
 `registerEventHandler` takes the event ID, the handler, and an optional list of coeffect descriptions.
 
-The declarations also type the configuration received by coeffect handlers and the records they return for injection. Effect handlers declare the data they consume and return `void`.
+`registerCoeffectHandler` types the optional configuration received by a coeffect handler and the record it returns for injection. `registerEffectHandler` types the data consumed by an effect handler and declares a `void` return.
+
+We also declared the functions that dispatch events: `dispatch` runs one event synchronously, `dispatchMany` runs events in order, and `dispatchLater` schedules an event using `milliseconds`. Their counterparts under `effects` build descriptions that a handler can return for the bus to execute. `coeffect(id, data?)` builds a coeffect description.
 
 These generics apply to individual handler signatures. Event IDs are still strings. Registering a handler for an ID doesn't teach TypeScript which payload must accompany that ID in a later call to `dispatch`.
 
@@ -105,15 +112,21 @@ The `StateBatteries<TState>` interface describes the three methods on the packag
 
 It uses `Paths<TState>`, a type that generates a union of dotted paths from the string keys of a state type. We include paths to objects as well as paths to their children. Path generation stops at arrays, maps, sets, dates, regular expressions, and functions, which can be addressed at their containing key.
 
-- `get` takes a `Record<string, Paths<TState>>`, mapping handler-chosen aliases to paths, and returns a `CoeffectDescription`.
-- `set` takes a `Partial<Record<Paths<TState>, unknown>>` and returns a `"state.set"` effect. The keys are checked paths, but replacement values remain `unknown`.
-- `merge` takes a `Record<string, unknown>` representing a nested patch and returns a `"state.merge"` effect. The patch isn't recursively checked against `TState`.
+| Method | Input and resulting description |
+| --- | --- |
+| `get(extractions)` | Takes `Record<string, Paths<TState>>`, mapping handler-chosen aliases to checked paths. Returns a `CoeffectDescription`. |
+| `set(mutations)` | Takes `Partial<Record<Paths<TState>, unknown>>`. Each key is a checked path and each value is its replacement. Returns a `"state.set"` effect. |
+| `merge(deepPartialState)` | Takes a `Record<string, unknown>` representing a nested patch. Returns a `"state.merge"` effect. |
+
+The registered state coeffect resolves the paths requested by `get` and supplies the aliases under `coeffects.state`. The set effect handler translates the description into store mutations. The merge handler deep-merges the patch into the current state, replacing arrays supplied by the patch.
 
 The return type of `get` doesn't carry the aliases' value types into an event handler. It describes the coeffect to resolve, so the handler still has to type or narrow the inputs it consumes.
 
+The `set` input checks paths but accepts any replacement value. The patch passed to `merge` isn't recursively checked against `TState`.
+
 ## Typing the built-in effects and coeffects.
 
-HTTP effects reuse `EventDescription` for callbacks. They also accept a tuple containing an event ID followed by additional arguments. The tuple must start with a string ID; an empty tuple is accepted where a callback can be unused.
+HTTP effects reuse `EventDescription` for callbacks. We added `EventArguments` for a read-only tuple containing a string event ID followed by any number of additional arguments. `RequiredHttpEvent` accepts an event description or that non-empty tuple. `HttpEvent` also accepts `[]` for an unused callback.
 
 For example, a success callback can be described as:
 
@@ -123,14 +136,26 @@ successEvent: ["rolesLoaded", hotelId]
 
 The HTTP battery puts its callback arguments first in the dispatched payload array, followed by `hotelId`.
 
-Our declaration requires a success event for `http.get`, while the callbacks for the mutation builders are optional. `http.post` also exposes configuration and an `alwaysEvent`.
+| Builder | Options exposed by the declaration |
+| --- | --- |
+| `http.get` | A URL and a required `successEvent`, plus optional `errorEvent` and `config`. |
+| `http.post` | A URL and optional `body`, `config`, `successEvent`, `errorEvent`, and `alwaysEvent`. |
+| `http.put`, `http.patch`, `http.delete` | The shared `HttpMutationOptions` shape: a URL and optional `body`, `successEvent`, and `errorEvent`. |
 
 Each builder returns a record with its particular effect key, such as `"http.post"`. That lets an event handler combine it with other effect descriptions using object spread.
 
 Request bodies, configuration, and the values in those effect records remain `unknown`. `registerHttpBatteries` also accepts an optional client typed as `unknown`. These declarations don't validate HTTP responses.
 
-The same file covers cookies, global values, and query parameters. For example, `cookies.remove` describes its key and optional path and domain, while `globals.get` accepts paths or aliases for paths. The values returned by these coeffect builders remain `unknown` in our declarations.
+For cookies, `CookieClient` describes optional `get`, `set`, and `remove` methods on the injected client. `cookies.get(key)` builds a read coeffect whose description is typed as `unknown`. `cookies.set(cookie)` returns a `"cookie.set"` effect with an `unknown` value. `cookies.remove` returns a `"cookie.remove"` effect with a required key and optional path and domain.
+
+`globals.get` accepts a path string, an array of strings, or a record mapping aliases to either format. `queryParams.get` accepts an array of parameter names. Both return `unknown` in our declarations.
 
 The infrastructure setup registers these batteries and supplies their dependencies. Feature code builds descriptions, and the JavaScript handlers continue to interpret and execute them.
 
-Later, we added application adapters to make more use of these definitions. We'll describe those in a future post.
+## Conclusions.
+
+Writing these definitions let us use Reffects from TypeScript without changing the JavaScript packages. We could declare handler payloads and return types, describe store operations, and distinguish a component's own props from those supplied by a subscription.
+
+Several parts remain unchecked. Dispatch doesn't relate an event ID to its payload type, and coeffect descriptions don't infer the inputs received by a handler. Store reads return `unknown`, and state updates aren't fully checked against the state type.
+
+The definitions were enough to let us continue moving the frontend to TypeScript. Later, we added application adapters to make more use of them. We'll describe those in a future post.
