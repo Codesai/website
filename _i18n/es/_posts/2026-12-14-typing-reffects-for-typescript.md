@@ -22,8 +22,7 @@ In a [previous post]({% post_url 2026-10-05-cleaning-up-ai-slop-with-ai %}), we 
 
 `reffects`, `reffects-store`, and `reffects-batteries` are written in JavaScript and don't include TypeScript declarations. 
 
-We started while porting Reffects' TODO example and its tests to TypeScript which gave us a small application in which to use 
-a minimal set of declarations before bringing in the first screen of the client's application.
+We started while porting [Reffects' TODO example](https://github.com/trovit/reffects/tree/master/examples/with-react-todos) and its tests to TypeScript which gave us a small application in which to use a minimal set of declarations before bringing in the first screen of the client's application.
 
 Then, we went on generating more type declarations as we needed them while moving the application's frontend to TypeScript with coding agents
 
@@ -32,12 +31,12 @@ Then, we went on generating more type declarations as we needed them while movin
 We added three declaration files under `src/types`, one for each package:
 
 - [`reffects.d.ts`](https://gist.github.com/trikitrok/fa8e9521c74d2f2fa2c2017c40fd5010#file-reffects-d-ts) describes events, handlers, effects, and coeffects.
-- [`reffects-store.d.ts`](https://gist.github.com/trikitrok/fa8e9521c74d2f2fa2c2017c40fd5010#file-reffects-store-d-ts) describes the store and React subscriptions.
-- [`reffects-batteries.d.ts`](https://gist.github.com/trikitrok/fa8e9521c74d2f2fa2c2017c40fd5010#file-reffects-batteries-d-ts) describes the built-in HTTP, cookie, global value, and query parameter helpers.
+- [`reffects-store.d.ts`](https://gist.github.com/trikitrok/fa8e9521c74d2f2fa2c2017c40fd5010#file-reffects-store-d-ts) describes the store and [React](https://react.dev/) subscriptions.
+- [`reffects-batteries.d.ts`](https://gist.github.com/trikitrok/fa8e9521c74d2f2fa2c2017c40fd5010#file-reffects-batteries-d-ts) describes Reffects' built-in effects and coeffects.
 
-Each file uses `declare module` with the corresponding package name. For example, the declarations for the event bus live inside `declare module "reffects"`.
+Each file uses `declare module` with the corresponding package name.
 
-We put the declaration files under src/types, where TypeScript can find them when type-checking either the application or its tests. These files supply type information only. Runtime imports still resolve to the installed JavaScript packages, through Vite in our project.
+We put the declaration files under *src/types*, where TypeScript can find them when type-checking either the application or its tests. These files supply type information only. Runtime imports still resolve to the installed JavaScript packages, through Vite in our project.
 
 ### Typing event handlers.
 
@@ -45,6 +44,7 @@ A Reffects event handler receives a coeffects map containing the resolved input 
  
 We created several types to describe its inputs and outputs:
 
+{: .zebraTable }
 | Type | What it describes |
 | --- | --- |
 | `EventDescription` | A string event ID or an object with an `id` and an optional `payload`. |
@@ -300,7 +300,7 @@ The view receives ordinary props and doesn't need to know about Reffects or the 
 
 ## Typing reffects-batteries.
 
-`reffects-batteries` provides built-in effects and coeffects for HTTP requests, cookies, globals, and query parameters. We described their builders and the dependencies required to register their handlers.
+`reffects-batteries` provides built-in effects and coeffects for HTTP requests, cookies, globals, and query parameters.
 
 ### HTTP effects.
 
@@ -314,6 +314,7 @@ successEvent: ["rolesLoaded", hotelId]
 
 The HTTP battery puts its callback arguments first in the dispatched payload array, followed by `hotelId`.
 
+{: .zebraTable }
 | Builder | Options exposed by the declaration |
 | --- | --- |
 | `http.get` | A URL and a required `successEvent`, plus optional `errorEvent` and `config`. |

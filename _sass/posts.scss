@@ -130,6 +130,36 @@
     font-family: Menlo, Monaco, Consolas, "Courier New", monospace;
   }
 
+  div.highlighter-rouge {
+    min-width: 0;
+    margin: 0 0 1.25rem;
+  }
+
+  pre {
+    max-width: 100%;
+    overflow-x: auto;
+    margin: 0 0 1.25rem;
+    padding: 16px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background-color: #f6f8fa;
+    color: #24292e;
+    font-size: 14px;
+    line-height: 1.6;
+
+    code {
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+      color: inherit;
+      font-size: inherit;
+    }
+  }
+
+  .highlighter-rouge pre {
+    margin: 0;
+  }
+
   .gist {
     .blob-code-inner,
     .blob-num,
