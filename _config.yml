@@ -1,4 +1,5 @@
 exclude:
+  - "_compress_images_cache.yml"
   - "/vendor/"
   - "/_drafts/"
   - "README.md"
