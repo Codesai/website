@@ -1,7 +1,7 @@
 ---
 layout: post
-title: "Adding New Capabilities to Reffects with TypeScript"
-date: 2026-12-21 06:30:00.000000000 +01:00
+title: "Making Reffects Safer to Use with TypeScript Adapters and a Decorator"
+date: 2026-12-22 06:30:00.000000000 +01:00
 type: post
 published: true
 categories:
@@ -13,7 +13,7 @@ categories:
 author: Manuel Rivero
 linkedin: https://www.linkedin.com/in/manuel-rivero-54411271/
 written_in: english
-small_image: 
+small_image: small-reffects-adapters-and-decorator.jpg
 ---
 
 ## Introduction.
@@ -34,20 +34,20 @@ In this post, we'll explain how we used application adapters to detect some of t
 
 ## Avoiding mistakes when reading and updating state.
 
-The type declarations we wrote in the previous post were a first step towards avoiding some of these mistakes. However, the store API still accepts arbitrary path strings, returns unknown when reading state, and accepts replacement values of any type when updating state.
+The type declarations we wrote in the previous post were a first step towards avoiding some of these mistakes. However, the store API still accepts arbitrary path strings, returns `unknown` when reading state, and accepts replacement values of any type when updating state.
 
-To improve on this, we need information that the Reffects package declarations don't have: the structure of our application's state, described by AppState.
+To improve on this, we need information that the Reffects package declarations don't have: the structure of our application's state, described by `AppState`.
 
 We have two ways of reading and updating state when using Reffects:
 
 - Indirectly, by creating descriptions of state effects and coeffects.
 - Directly, through the store API.
 
-We wrote an adapter for each of them, using AppState to provide additional compile-time checks.
+We wrote an adapter for each of them, using `AppState` to provide additional compile-time checks.
 
 ### Reading or updating a path that doesn't exist.
 
-Using bare Reffects, something as simple as a typo in a path, writing `"user.nmae"` when we meant `"user.name"`, could go unnoticed until we ran the affected code. To let TypeScript detect these mistakes, we first needed a way of describing all the valid paths into our application's state.
+When using the original Reffects API, something as simple as a typo in a path, writing `"user.nmae"` when we meant `"user.name"`, could go unnoticed until we ran the affected code. To let TypeScript detect these mistakes, we first needed a way of describing all the valid paths into our application's state.
 
 We wrote a generic type, `Paths<TState>`, that generates a union of dotted paths from the structure of a given state type. For example:
 
@@ -63,7 +63,7 @@ type StatePaths = Paths<State>;
 // "user" | "user.name" | "user.active"
 ```
 
-Notice that we include paths to objects as well as paths to their children. We've chosen not to descend into certain types, such as arrays, maps, sets, dates, regular expressions, and functions. We can still access these values through their containing keys.
+Notice that we include paths to objects as well as paths to their children. We've chosen not to descend into certain types, such as arrays, maps, sets, dates, regular expressions, and functions. We can still access these values through their containing keys<a href="#nota1"><sup>[1]</sup></a>.
 
 This is how we implemented `Paths<TState>`:
 
@@ -91,7 +91,7 @@ export type Paths<T, Prefix extends string = ""> = T extends OpaqueValue
     : never;
 ```
 
-#### Checking paths used by event handlers.
+#### Checking paths in state effects and coeffects.
 
 When working with event handlers, we use the `state` object exported by `reffects-store` to create descriptions of state effects and coeffects.
 
@@ -113,9 +113,7 @@ interface StateBatteries<TState extends object> {
 
 `TState` describes the application's state. Using `Paths<TState>` for the path values in `get` and the path keys in `set` lets the compiler check them against that structure.
 
-Let's see what we can do with this interface using our previous example of `State`:
-
-Let's see what we can do with this interface using our previous example of `State`. Suppose we have an object `exampleState` typed as `StateBatteries<State>`:
+Using our previous example of `State`, suppose we have an object `exampleState` typed as `StateBatteries<State>`:
 
 ```typescript
 exampleState.get({ currentName: "user.name" });
@@ -128,7 +126,7 @@ exampleState.merge({ user: { active: true } });
 // Returns a "state.merge" effect description.
 ```
 
-If we make the typo we saw earlier, TypeScript will now report an error:
+If we make the typo we saw earlier in either of these object literals, TypeScript will now report an error<a href="#nota2"><sup>[2]</sup></a>:
 
 ```typescript
 exampleState.get({ currentName: "user.nmae" });
@@ -163,9 +161,9 @@ export const typedState = state as StateBatteries<AppState>;
 
 As we saw in the previous post, our package declaration types the imported `state` as `unknown`. By asserting its type as `StateBatteries<AppState>`, we let TypeScript check the paths we use when creating descriptions of state effects and coeffects without changing anything in Reffects.
 
-At runtime, `typedState` is just the original `state` object exported by `reffects-store`<a href="#nota1"><sup>[1]</sup></a>.
+At runtime, `typedState` is just the original `state` object exported by `reffects-store`<a href="#nota3"><sup>[3]</sup></a>.
 
-Let's see an example from our application's code. The following event handler describes two effects: updating the application's state to indicate that a logout request is in progress and performing the HTTP request to log out.
+The following event handler describes two effects: updating the application's state to indicate that a logout request is in progress and performing the HTTP request to log out.
 
 
 ```typescript
@@ -216,7 +214,8 @@ The package declarations give us some protection by returning `unknown`: we have
 
 Since we already know the structure of our application's state, we should be able to infer the type of the value from its path. This is what we wanted to achieve with our `typedStore` adapter, which we use when accessing the store directly in bootstrap, infrastructure, and test setup code.
 
-We already have a way of describing all the valid paths into our application's state:
+Let's start by using `Paths` to obtain the valid paths into our application's state:
+
 
 ```typescript
 type AppPath = Paths<AppState>;
@@ -234,9 +233,9 @@ type PathValue<T, P extends string> = P extends `${infer Head}.${infer Tail}`
     : never;
 ```
 
-This type recursively traverses the structure of the state type, following the segments of the dotted path until it obtains the type of the value we're interested in. An invalid segment yields `never`.
+This type recursively traverses the structure of the state type, following the segments of the dotted path until it obtains the type of the value we're interested in. An invalid segment yields `never`<a href="#nota4"><sup>[4]</sup></a>.
 
-Let's see some examples using the same illustrative State type we used to explain `Paths<TState>`:
+The following examples use the same `State` type we used to explain `Paths<TState>`:
 
 ```typescript
 type Name = PathValue<State, "user.name">;
@@ -260,7 +259,7 @@ It's worth mentioning that our adapter delegates the reads to the original Reffe
 ### Writing a value of the wrong type to a valid path.
 
 
-Checking a path exists doesn't prevent us from writing `"false"` to a boolean field. With the illustrative state above, `"user.active"` is a valid path, but its replacement value should be a boolean. In JavaScript, the string could be stored and cause incorrect behavior later, for example because `"false"` is truthy.
+Checking that a path exists doesn't prevent us from writing `"false"` to a boolean field. With the illustrative state above, `"user.active"` is a valid path, but its replacement value should be a boolean. In JavaScript, the string could be stored and cause incorrect behavior later, for example because `"false"` is truthy.
 
 Since we can already obtain the type of the value at a given path using `PathValue`, we should also be able to use that information to check the type of the value we want to write at that path.
 
@@ -277,7 +276,7 @@ type TypedMutation = {
 
 This type uses a mapped type to associate each valid path in `AppPath` with its corresponding replacement value type. Indexing the resulting mapped type with `[AppPath]` gives us a discriminated union of all the possible types of mutations.
 
-To better understand what this type does, imagine we applied the same idea to our illustrative `State` type. The resulting union would be equivalent to:
+Applying the same idea to our previous example of `State` would produce the following union:
 
 ```typescript
 type ExampleMutation =
@@ -383,9 +382,7 @@ typedStore.setState([
 ]);
 ```
 
-So, with our two state adapters, we've managed to detect at compile time several kinds of mistakes that could previously go unnoticed until we ran the application. We've gained more extensive checks when accessing the store directly than when describing state effects and coeffects.
-
-As we've seen, `typedStore` checks both paths and their associated value types, whereas `typedState` currently only checks the paths supplied to `get` and `set`.
+Notice that we've gained more extensive checks when accessing the store directly than when describing state effects and coeffects. While `typedStore` checks both paths and their associated value types, `typedState` currently only checks the paths supplied to `get` and `set`.
 
 
 ## Supplying injected props of the wrong type to subscribed components.
@@ -479,9 +476,7 @@ Notice that all three overloads fix the state type to `AppState`, but only the t
 
 As with our other adapters, we haven't changed how Reffects works at runtime. All three overloads share the same implementation, which just delegates to the original `subscribe` function.
 
-Let's see an example from our application in which we supply props from all three sources using the third overload.
-
-`SubscribedAccountControls` connects the account controls in our header. The parent can supply `layout`; the mapper supplies `user`, `submitting`, and `visibility` props; and the subscription injects `onLogout`.
+An example of how we use the third overload in our application is `SubscribedAccountControls`, which connects the account controls in our header. The parent can supply `layout`; the mapper supplies `user`, `submitting`, and `visibility` props; and the subscription injects `onLogout`.
 
 We describe each of these three sets of props with its own type. These excerpts omit imports and the component's rendering code:
 
@@ -508,7 +503,7 @@ const SubscribedAccountControls = typedSubscribe<
   AccountControlsInjectedProps
 >(
   AccountControls,
-  function mapStateToProps(state: AppState): AccountControlsStateProps {
+  function mapStateToProps(state): AccountControlsStateProps {
     return {
       ...selectUser(state),
       submitting: Boolean(selectShellAuth(state).submitting),
@@ -533,24 +528,21 @@ The parent imports this subscribed component as `AccountControls` and can render
 
 By specifying `AccountControlsInjectedProps` as the third type argument of `typedSubscribe`, we let TypeScript check whether the injected props match the contract we've defined. In this example, the `onLogout` callback must be callable without arguments.
 
-f we replaced the injected props in the previous call to typedSubscribe with the following ones, TypeScript would report an error because the callback requires a number argument:
+If we replaced the injected props in the previous call to `typedSubscribe` with the following ones, TypeScript would report an error because the callback requires a number argument:
 
 ```typescript
-const invalidInjectedProps = {
+{
   onLogout: (userId: number) => {
     dispatch({ id: AUTH_EVENTS.logoutRequested, payload: { userId } });
   },
 }
 ```
 
-This allows us to detect the kind of mistake we described at the beginning of this section without having to render the component and execute the callback.
-
-
-## Detecting duplicated event registrations.
+## Detecting duplicate event registrations.
 
 As our application grew and we added more features, we accidentally registered two different event handlers under the same event ID.
 
-Reffects lets the later registration replace the earlier one, so this kind of mistake can go unnoticed until we dispatch the affected event. We wanted to avoid inadvertently breaking existing functionality when registering new event handlers and only discovering the problem later, possibly in production.
+Reffects lets the later registration replace the earlier one, so this kind of mistake can go unnoticed until we dispatch the affected event, possibly in production.
 
 Instead of having to exercise the affected behavior to discover this kind of mistake, we wanted to detect it simply by starting the application.
 
@@ -652,6 +644,7 @@ We do this in three steps:
 2. Register all the application's event handlers.
 
 3. Check whether there are any duplicate registrations and, if there are, throw an exception containing all the duplicate event IDs.
+
 Only if there are no duplicate registrations do we proceed to initialize the store and dispatch the initial events.
 
 The following excerpt from `bootstrap.ts` shows the registration checks in their context. Imports are omitted:
@@ -724,15 +717,17 @@ DuplicatedEventIdRegistrations: The following event ids are being registered mor
 
 The nice thing about this is that we no longer need to dispatch either of those events to discover the mistakes. A smoke test that checks that the application starts successfully is enough to detect them before going to production.
 
-Of course, these checks only work if we register our event handlers using our decorated version of `registerEventHandler`. To prevent ourselves (or our coding agents) from bypassing these checks, we have an architectural rule that prevents production code outside the decorator from importing `registerEventHandler` directly from Reffects, as we explained in a [previous post]({% post_url 2026-11-22-evolving-our-architectural-guardrails %}).
+Of course, these checks only work if we register our event handlers using our decorated version of `registerEventHandler`. To prevent ourselves (or our coding agents) from bypassing these checks, we have an architectural rule that prevents production code outside the decorator from importing `registerEventHandler` directly from Reffects, as we explained in a [previous post]({% post_url 2026-11-17-evolving-our-architectural-guardrails %}).
 
-By combining these two mechanisms, we make the validation an enforced practice rather than a convention that developers (or coding agents) need to remember to follow.
+We have similar architectural rules that prevent production code from bypassing the three typed adapters we've described in this post.
 
-Since these checks aren't specific to our application and don't rely on TypeScript's type system, we could contribute them to Reffects in a future PR. We'd have to decide whether to reject duplicate registrations immediately or collect them and check them later, as we're doing now.
+By combining these checks with architectural rules, we make the validation an enforced practice rather than a convention that developers (or coding agents) need to remember to follow.
+
+Since the event registration checks aren't specific to our application and don't rely on TypeScript's type system, we could contribute them to Reffects in a future PR. We'd have to decide whether to reject duplicate registrations immediately or collect them and check them later, as we're doing now.
 
 ## Conclusions.
 
-In this post, we've seen how we can add new capabilities to Reffects without having to modify the framework itself. By writing a few application adapters, we've managed to make better use of TypeScript's type system to detect mistakes that could previously go unnoticed until we ran the affected code, possibly in production.
+We've managed to add several capabilities to Reffects without having to modify the framework itself. By writing a few application adapters, we've been able to make better use of TypeScript's type system to detect mistakes that could previously go unnoticed until we ran the affected code, possibly in production.
 
 These adapters allow us to:
 
@@ -748,7 +743,7 @@ One of the main benefits of these additional checks is how much they shorten our
 
 Most of these capabilities require knowledge of our application's state structure, which is why we've introduced them through application adapters rather than through the Reffects package declarations. However, others, such as the checks for injected props, could be introduced generically in the package declarations.
 
-There are still some limitations to what our typed adapters can check, particularly regarding the types of values used in state effects and coeffects. Nevertheless, the additional checks they provide allow us to detect several kinds of mistakes earlier.
+Our typed adapters still have some limitations, particularly when typing the values used in state effects and coeffects. Nevertheless, they allow us to detect several kinds of mistakes earlier.
 
 In the case of duplicate event registrations, we've achieved something similar without relying on TypeScript's type system. By decorating Reffects' event registration function, we've moved the detection of duplicate registrations to bootstrap, so a simple smoke test that starts the application is enough to reveal these mistakes.
 
@@ -758,8 +753,16 @@ All in all, with relatively little additional code, we've managed to make some m
 
 ## Acknowledgements.
 
-Thanks to [xxxx](add link later) for his great photo.
+Thanks to [Mike van Schoonderwalt](https://www.pexels.com/@mike-van-schoonderwalt-1884800/) for his great photo.
 
 ## Notes.
 
-<a name="nota1"></a> [1] The types are erased at runtime, so we continue using the package's builders and registered handlers.
+<a name="nota1"></a> [1] As we saw in the previous post, the original Reffects store API also supports paths expressed as arrays of string and numeric segments, which allow us, for instance, to address individual elements of an array. Our typed adapters restrict the paths we can use to the dotted strings generated by `Paths<TState>`.
+
+<a name="nota2"></a> [2] The path checks in `set` benefit from TypeScript's [excess property checks](https://www.typescriptlang.org/docs/handbook/2/objects.html#excess-property-checks) when we pass object literals directly. If we pass a previously declared object, some additional properties corresponding to invalid paths may go undetected.
+
+<a name="nota3"></a> [3] The type assertion is erased during compilation and doesn't introduce any runtime validation. We continue using the package's builders and registered handlers.
+
+
+<a name="nota4"></a> [4] The implementations of `Paths` and `PathValue` aren't intended to support every possible state structure. For instance, optional intermediate objects and certain union types can result in paths generated by `Paths` for which `PathValue` resolves to `never`.
+
