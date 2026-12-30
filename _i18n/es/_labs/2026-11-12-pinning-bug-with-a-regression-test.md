@@ -20,6 +20,8 @@ A form was accepting 30% for SA, 20% for AD, and 52% for MP, a total of 102%, wi
 
 We gave the agent a screenshot of the form, pointed out that SA 30% + AD 20% + MP 52% totaled 102% while `validationProblems` remained empty, and asked it to find out why the form accepted those values.
 
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
+
 {% capture initial_prompt %}{% raw %}> [Image #1] look I'm being able to introduce the following values: SA = 30, AD = 20 and MP = 52 which sums 102 but validationProblems = {} , explain me why this is not working? regime values summing over 100 should not be valid{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=initial_prompt %}
 
@@ -77,9 +79,13 @@ PR is deliberately excluded from this sum because it is modeled as a parallel re
   Worked for 1m 11s • 9:19 AM{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=diagnosis %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 ### Agreeing on the diagnosis
 
 After reading the agent's explanation, we agreed that missing board-type percentages should count as zero in the total. We confirmed this was a bug and asked the agent to fix it.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture confirm_bug %}{% raw %}> yes, this is a bug, absent cumulative regimes should be treated as 0{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=confirm_bug %}
@@ -87,9 +93,13 @@ After reading the agent's explanation, we agreed that missing board-type percent
 {% capture test_plan %}{% raw %}I’ll correct the cumulative validator and add a regression test for missing PC/TI values. I’m using the repository’s test-writing guidance because this is a behavior change protected by a frontend test.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=test_plan %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 ### The agent decided to pin down the bug with a failing test
 
 Following our test-writing skill, the agent decided to add a regression test that pinned down the bug before changing the validator.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture test_exploration %}{% raw %}• Ran sed -n '1,360p' .SKILLS/test-writing/SKILL.md && printf '\n--- worktree ---\n' && git status --short && printf '\n--- target line numbers ---\n' && nl -ba src/app/pages/forecast/domain/forecastInputValidation.ts | sed -n '96,145p' && nl -ba tests/app/pages/forecast…
   └    178          regimeValue("pct_pc", columnKey, pc),
@@ -118,6 +128,8 @@ Following our test-writing skill, the agent decided to add a regression test tha
 May I now apply the production fix and rerun the test green?{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=red_result %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 ### The failing test pins down the bug
 
 The new test supplies the three percentages reported by the user and leaves PC and TI absent. It expects the validator to flag MP, the last edited cell, because the total is 102%. Instead, the validator returns an empty set of problems. That failing result confirms the behavior before the agent changes the validator. The user then approves the fix.
@@ -131,6 +143,8 @@ The agent asks us to review the failing test, and then, once we're happy with th
 This review step could be a good moment to apply [Improve your reds](https://codesai.com/en/posts/2018/06/improving-your-reds).
 
 ### Fixing the bug
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture approval %}{% raw %}> yes, go ahead{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=approval %}
@@ -184,10 +198,14 @@ This review step could be a good moment to apply [Improve your reds](https://cod
 {% capture review_result %}{% raw %}Review confirms the test directly covers the corrected observable outcome and leaves the existing invalid-value behavior intact. I’m checking targeted coverage before deciding whether a focused mutation run is warranted.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=review_result %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 
 ### Assessing behavior protection after fixing the bug
 
 With the bug fixed, the agent decided to apply [our test-coverage-improvement skill](https://codesai.com/en/posts/2026/11/a-test-coverage-improvement-skill) to assess how well the tests protected the changed validator. It checked targeted coverage before running mutation testing.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture coverage_tool %}{% raw %}• Ran npm run test:coverage:target -- src/app/pages/forecast/domain/forecastInputValidation.ts
   └ Functions    : 100% ( 8/8 )
@@ -239,6 +257,8 @@ Writing-rule findings: none.
 
 Validation passed: npm run agent-validate (lint, typecheck, 1,199 tests, production build).{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=final_response %}
+
+<!-- ===================== LAB CONTENT ===================== -->
 
 ### Conclusions
 

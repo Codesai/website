@@ -14,6 +14,8 @@ In this short lab, we use our `architecture-rules` skill to add a rule that forb
 
 ## The rule and why it uses TypeScript’s syntax tree
 
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
+
 {% capture initial_prompt %}{% raw %}> 1. Add an architectural rule in tests/architecture-rules/type-conventions.spec.ts asserting that production code (src/**/*.ts) must not contain declare global. | 2. Add an explicit constraint in AGENTS.md under repository constraints instructing agents never to augment global scope (declare global) and to always use explicit structural dependency types instead.{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=initial_prompt %}
 
@@ -46,7 +48,11 @@ In this short lab, we use our `architecture-rules` skill to add a rule that forb
 {% capture implementation_plan %}{% raw %}The rule belongs in type-conventions.spec.ts. I’ll use TypeScript’s syntax tree so it catches global augmentations even across line breaks while allowing mentions in comments and strings.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=implementation_plan %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 ## Adding the rule and its counter-example
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture rule_edits %}{% raw %}• Exited (status 1) cat tests/architecture-rules/counter-examples/{production-code-uses-raw-register-event-handler,tests-do-not-use-reflection-set}.md …
   └ 
@@ -79,7 +85,11 @@ In this short lab, we use our `architecture-rules` skill to add a rule that forb
     AGENTS.md:231:Never augment the global scope with `declare global`. Always use explicit{% endraw %}{% endcapture %}
 {% include agent-message.html role="tool" content=rule_edits collapsible="true" summary="Show file edits and diff check" %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 ## Checking that the rule rejects global augmentation
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture first_mutation_update %}{% raw %}The new rule passes against the current source tree. The mutation runner is checking the registered examples, including a temporary .d.ts file that augments Window.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=first_mutation_update %}
@@ -100,7 +110,11 @@ In this short lab, we use our `architecture-rules` skill to add a rule that forb
     {% endraw %}{% endcapture %}
 {% include agent-message.html role="tool" content=mutation_run collapsible="true" summary="Show focused test and mutation run" %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 ## Reviewing the counter-example
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture review_checkpoint %}{% raw %}Added an AST-based rule in type-conventions.spec.ts that rejects declare global in src/**/*.ts, including .d.ts files. AGENTS.md now requires explicit structural dependency types.
 
@@ -109,12 +123,20 @@ The focused test passed on the current source. The counter-example augmented Win
 The architecture-rules skill calls for review of the counter-example before the final validation gate. npm run agent-validate is pending that review.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=review_checkpoint %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 This time, the agent followed the skill’s review step and paused before final validation to ask us to review the counter-example. The agent had skipped that step in our earlier lab, [Changing an Architectural Rule Skilfully](/labs/2026/11/changing-an-architectural-rule).
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture human_review %}{% raw %}> I think the counter-example is correct{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=human_review %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 ## Running the full validation
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture validation_plan %}{% raw %}I’ll verify that the mutation runner removed the temporary file, then run the focused test and the full frontend validation gate.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=validation_plan %}

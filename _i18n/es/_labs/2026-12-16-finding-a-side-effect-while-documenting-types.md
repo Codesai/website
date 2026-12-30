@@ -12,6 +12,8 @@ While writing our [last post]({% post_url 2026-12-14-typing-reffects-for-typescr
 
 ## Checking what a handler can return
 
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
+
 {% capture return_question %}{% raw %}> A handler can return an empty effect map, null, undefined, or nothing when there are no effects to run. <- is this true?{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=return_question %}
 
@@ -34,9 +36,13 @@ Here, Record<string, unknown> allows an empty map ({}), and void allows a handle
 So the sentence is accurate for both Reffects’ runtime behavior and your TypeScript types.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=types_answer %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 This surprised us. We thought our types required event handlers to return an effects map, but the declaration also allowed `void`, `null`, and `undefined`. Were any of our handlers actually returning those values?
 
 ## Looking at how we used the type
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture usage_question %}{% raw %}> have a look at how it's used in the project. is there any event handler that returns null, void or undefined?{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=usage_question %}
@@ -58,7 +64,11 @@ Because dispatch returns nothing, this handler returns undefined at runtime. It 
 I found no explicit return null or return undefined in the event handler files. Several handlers use return {} when there are no effects to perform.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=usage_answer %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 That handler had a side effect. In our architecture, event handlers should be pure functions: they receive their inputs and return descriptions of the effects to perform. Reffects then executes those effects. Here, calling the handler dispatched another event immediately.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture bug_observation %}{% raw %}> ok, that handler is wrong... it has as side effect... it should use the dispatch effect instead. Dont' change it yet. Where is it?{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=bug_observation %}
@@ -74,9 +84,13 @@ Registered in eventsRegistry.ts, line 5. No changes made.{% endraw %}{% endcaptu
 {% capture path_answer %}{% raw %}frontend/src/app/pages/forecast/ForecastPage/ForecastSelectors/events.ts{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=path_answer %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 We had started documenting these declarations to reduce our [comprehension debt](https://codemanship.wordpress.com/2025/09/30/comprehension-debt-the-ticking-time-bomb-of-llm-generated-code/). The agent had written them incrementally while we were moving the frontend to TypeScript, and we hadn't examined every decision in them. Trying to explain one of those decisions had now led us to a bug.
 
 ## Could the types have caught it?
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture restriction_question %}{% raw %}> ok, if the types were more restrictive this error could not have happened right?{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=restriction_question %}
@@ -98,9 +112,13 @@ That wouldn’t guarantee purity, though. A handler could still call dispatch(..
 {% capture gap_answer %}{% raw %}Yes. Removing void, null, and undefined from Effects would close that gap: every handler would have to return an effects map, using {} when there are no effects. The incorrect handler would then fail type-checking.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=gap_answer %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 We had two things to fix: the handler and the type that had allowed its return value. We decided to fix the handler first, with a regression test showing the problem.
 
 ## Agreeing on the regression test
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture protocol_request %}{% raw %}> Please do the following: treat that handler as a bug and follow the protocol in the skills{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=protocol_request %}
@@ -155,12 +173,20 @@ Only the reload handler is registered. The current implementation should fail by
 I haven’t created or run the test yet.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=proposed_test %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 The test calls the registered handler and checks the effects it returns. Leaving `selectionChanged` unregistered also means that trying to dispatch it inside the handler will fail. We can reproduce the unwanted execution without mocking `dispatch`.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture test_approval %}{% raw %}> perfect go on{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=test_approval %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 ## Seeing the test fail, then fixing the handler
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture red_result %}{% raw %}The regression test fails as expected:
 
@@ -175,7 +201,11 @@ Does this failure communicate the bug clearly enough?
 The regression protocol says to “stop and report the red result” and review the failure message with you before proceeding to the fix.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=red_result %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 Notice that type-checking still passed. We had a test exposing the side effect, but our declaration continued to accept the handler's `void` return type.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture fix_approval %}{% raw %}> everything is ok, go on{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=fix_approval %}
@@ -195,9 +225,13 @@ Behavior-protection results: The regression test failed before the fix and passe
 Writing-rule findings: None.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=fix_report %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 ## Closing the gap in the types
 
 With the handler fixed, we went back to the declaration. We wanted handlers with no effects to return `{}`. There was no need for our application's types to accept every alternative supported by the JavaScript implementation.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture tighten_request %}{% raw %}> ok, now restrict the types{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=tighten_request %}
@@ -221,13 +255,19 @@ Effects will become Record<string, unknown>. Handlers with no effects will need 
 A separate compiler check also confirmed that the new type rejects direct dispatch returns, missing returns, null, and undefined, while accepting effects maps.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=compiler_findings %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 The only other changes needed were in two test helpers. The rest of the production handlers already returned effects maps.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture type_progress %}{% raw %}The affected tests and type-checking pass with the stricter contract. Two test helpers now return empty effects maps. Formatting is complete, and the full frontend gate is running.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=type_progress %}
 
 {% capture validation_result %}{% raw %}npm run agent-validate passed: lint, type-checking, all 2,136 tests, and production build.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=validation_result %}
+
+<!-- ===================== LAB CONTENT ===================== -->
 
 We ended up with this declaration:
 

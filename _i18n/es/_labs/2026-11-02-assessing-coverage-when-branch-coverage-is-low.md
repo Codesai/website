@@ -14,6 +14,8 @@ The session below shows what happens when the agent using the test protection sk
 
 ### Initial assessment
 
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
+
 {% capture prompt_assess %}> assess the coverage of frontend/src/app/app-shell/load-events.ts{% endcapture %}
 {% include agent-message.html role="user" content=prompt_assess %}
 
@@ -53,13 +55,17 @@ Meaningful missing branches:
 - Load requests with hotelChanged: true (src/app/app-shell/load-events.ts:99): neither Forecast nor non-Forecast request is verified to emit a success event carrying true.
 
 I did not run mutation testing because relevant branch coverage is not yet high enough; it would mostly report noise from these untested paths.{% endcapture %}
-{% include agent-message.html role="agent" content=insufficient_assessment table=insufficient_assessment_table table_label="Targeted coverage for load-events.ts" after_table=insufficient_assessment_followup %}
+{% include agent-message.html role="agent" render_markdown="true" content=insufficient_assessment table=insufficient_assessment_table table_label="Targeted coverage for load-events.ts" after_table=insufficient_assessment_followup %}
+
+<!-- ===================== LAB CONTENT ===================== -->
 
 The agent used branch coverage to decide whether to proceed with mutation testing.
 
 Since it considered branch coverage insufficient, it stopped and reported the missing behavioral cases instead of running mutation testing.
 
 ### Improving coverage
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture prompt_improve %}> improve the coverage{% endcapture %}
 {% include agent-message.html role="user" content=prompt_improve %}
@@ -92,9 +98,13 @@ Since it considered branch coverage insufficient, it stopped and reported the mi
 {% capture mutation_gate %}Targeted coverage is now 100% for statements, lines, functions, and branches (19/19, 34/34). The coverage gate is clear, so I’m running the required narrow mutation check against load-events.ts with only its direct spec.{% endcapture %}
 {% include agent-message.html role="agent" content=mutation_gate %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 
 After we asked the agent to improve coverage, it added characterization tests for the missing cases. 
 Branch coverage reached 100%, so the agent proceeded to mutation testing.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture mutation_first %}• Ran npm run test:mutation:target -- src/app/app-shell/load-events.ts tests/app/app-shell/events.spec.ts
   └ 17:28:11 (2307465) INFO HtmlReporter Your report can be found at: frontend/reports/mutation/mutation.html
@@ -117,9 +127,13 @@ Validation passed: focused tests, targeted coverage, lint, full typecheck/test s
 The targeted mutation run’s dry run passed but the environment terminated it before a final score. The combined agent-validate command likewise hit the 30-second tool limit; its constituent lint, test, and build commands all passed separately.{% endcapture %}
 {% include agent-message.html role="agent" content=coverage_summary %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 There was a problem: the agent didn't wait for mutation testing to finish. It reported the incomplete run, so we asked it to try again and wait for the result.
 
 ### Investigating surviving mutants
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture prompt_mutation %}> run targeted mutation testing and wait until it finish{% endcapture %}
 {% include agent-message.html role="user" content=prompt_mutation %}
@@ -148,11 +162,15 @@ The survivors are explainable:
 Report: reports/mutation/mutation.html (ignored generated output).{% endcapture %}
 {% include agent-message.html role="agent" content=survivors_explained %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 The mutation run produced four surviving mutants. The agent classified them as explainable, with no apparent need for additional tests.
 
 The survivors pointed to potentially redundant code: an optional chain and a conditional whose two branches appeared to produce the same behavior.
 
 The optional chain appeared unnecessary under the declared type contract. We asked the agent before deciding to simplify it.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture optional_question %}> "Optional chaining on error?.message: equivalent under the declared error type, which excludes null." <- you mean this could be error.message?{% endcapture %}
 {% include agent-message.html role="user" content=optional_question %}
@@ -164,11 +182,15 @@ error.message || hotelContextError
 The guard is only needed if null can reach this handler at runtime.{% endcapture %}
 {% include agent-message.html role="agent" content=optional_answer %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 Once we understood what was going on, we asked the agent to remove the optional chain.
 
 It did and then rerun the tests, coverage analysis, and mutation testing to check no coverage had been lost and the mutant corresponding to the optional chain had been killed.
 
 ### Simplifying the optional chain
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture prompt_simplify_optional %}> simplify it{% endcapture %}
 {% include agent-message.html role="user" content=prompt_simplify_optional %}
@@ -217,7 +239,11 @@ Validation passed:
 - npm run agent-validate: lint, 1,128 tests, and production build all pass.{% endcapture %}
 {% include agent-message.html role="agent" content=optional_validation_summary %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 Three survivors remained, all related to a condition distinguishing Forecast from other pages. We asked the agent to explain what behavior the condition was producing.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture branch_question %}> "Three mutations of page === \"forecast\": both branches in pageShellRequestEvents currently return equivalent event shapes, making that condition redundant from an observable-behavior perspective." <- explain me this concisely{% endcapture %}
 {% include agent-message.html role="user" content=branch_question %}
@@ -233,7 +259,11 @@ But both branches construct the same events. So changing the condition to always
 It can be simplified to one returned object without the page === "forecast" condition.{% endcapture %}
 {% include agent-message.html role="agent" content=branch_answer %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 The explanation suggested that the condition was redundant. Before removing it, we asked why someone might have introduced it, to check whether there was an intention worth preserving.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture intent_question %}> why would that even be there??? what could its intent be? I'm amazed...{% endcapture %}
 {% include agent-message.html role="user" content=intent_question %}
@@ -249,11 +279,15 @@ There’s no current behavior justified by the condition—the tests and mutatio
 Today it is dead conditional structure. Simplifying it is safe as long as there’s no near-term requirement to split those flows.{% endcapture %}
 {% include agent-message.html role="agent" content=intent_answer %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 Both branches currently produced the same events, and we found no behavior that required the distinction. We therefore asked the agent to remove the duplicated conditional.
 
 The agent simplified the code and then rerun the tests, coverage analysis, and mutation testing to check no coverage had been lost and the surviving mutant had been killed.
 
 ### Removing the redundant conditional
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture prompt_simplify_branch %}> simplify it{% endcapture %}
 {% include agent-message.html role="user" content=prompt_simplify_branch %}
@@ -303,6 +337,8 @@ Results:
 - Targeted mutation score: 100% (50 killed, 0 survived)
 - Lint and full 1,128-test suite passed; production build passed separately after the combined gate hit the tool time limit during build output.{% endcapture %}
 {% include agent-message.html role="agent" content=final_summary %}
+
+<!-- ===================== LAB CONTENT ===================== -->
 
 In this session, we saw the skill stop when branch coverage was insufficient and identify the missing characterization tests.
 

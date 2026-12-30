@@ -10,8 +10,12 @@ categories: [Agentic-AI, AI experiments, Testing, Mutation Testing]
 
 In this session, OpenCode initially decided that covering the branch was enough and was having problems killing some relevant mutants because it was ignoring the **off-points**, so I nudged it with this prompt:
 
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
+
 {% capture nudging_prompt %}> the on-point off-point thing is useful sometimes to kill mutants, did you run the targeted mutants after improving the coverage?{% endcapture %}
 {% include agent-message.html role="user" content=nudging_prompt %}
+
+<!-- ===================== LAB CONTENT ===================== -->
 
 This snapshot shows its reasoning about the **on-point** and **off-point** concepts from **Boundary Value Analysis** (BVA):
 

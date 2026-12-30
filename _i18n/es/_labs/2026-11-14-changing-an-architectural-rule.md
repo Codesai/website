@@ -16,15 +16,21 @@ We had previously experimented with using LLM-generated counter-examples to test
 
 ## Finding the gap between current code and the rule
 
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
+
 {% capture initial_prompt %}{% raw %}> are we using any javax in the domain code?{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=initial_prompt %}
 
 {% capture investigation_plan %}{% raw %}Now I'm examining the Java files in the domain area to identify where javax libraries are used, aiming to understand dependencies or features relying on these imports.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=investigation_plan %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 The agent found no `javax.*` imports in the domain code. However, `javax` was included in the dependencies allowed by the architecture test.
 
 So, although the code was already following the constraint we wanted, the architecture test would allow someone to introduce a `javax` dependency into the domain without complaining.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture initial_result %}{% raw %}No, we are not using any javax APIs in the domain code.
 
@@ -34,16 +40,24 @@ Where javax appears across the codebase:
 2. Architecture Rules: "javax.." is listed in ArchitectureRulesTests.java alongside "java.." to permit any standard Java SE platform extension packages should one ever be needed, but none are currently referenced by domain classes.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=initial_result %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 ## Applying the architecture-rules skill
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture change_request %}{% raw %}> modify the architecture rule so that domain can't use javax either{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=change_request %}
+
+<!-- ===================== LAB CONTENT ===================== -->
 
 We asked the agent to change the rule. Since the repository has an `architecture-rules` skill, the agent used it to guide the work.
 
 The skill describes how to add or modify architectural rules, including how to generate and store counter-examples that can be used to check that the rules actually work.
 
 As we can see in the following trace, the agent started by reading the skill, the existing architecture tests, and the counter-examples already available in the project.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture skill_inspection %}{% raw %}I will examine the architecture rules and relevant architectural testing guidelines to prepare for removing the javax dependency exemption from the domain layer constraints.
 
@@ -55,11 +69,15 @@ As we can see in the following trace, the agent started by reading the skill, th
 • Read src/test/java/com/dreamplace/cde/architecture_rules/counter-examples/validations-external-dependency.md{% endraw %}{% endcapture %}
 {% include agent-message.html role="tool" content=skill_inspection collapsible="true" summary="Show the architecture-rules skill being applied" %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 Before changing anything, the skill instructed the agent to run the architectural mutation tests to establish a baseline.
 
 As we explained in [our previous post](https://codesai.com/posts/2026/06/architectural-mutants), the mutation script introduces previously generated counter-examples, one at a time, and checks whether the corresponding architectural tests fail. The counter-examples are stored, so we don't need an LLM to generate them every time we run the tests.
 
 In this case, all eight existing mutants were killed. This meant that the architecture tests were still detecting the violations represented by those counter-examples before we started changing the rule.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture baseline %}{% raw %}Architecture test mutation report
 Killed mutants: 8
@@ -69,6 +87,8 @@ Architectural rules without counter-examples:
 
 All architecture mutation tests passed with no surviving mutants.{% endraw %}{% endcapture %}
 {% include agent-message.html role="tool" content=baseline collapsible="true" summary="Show the architecture-rule baseline" %}
+
+<!-- ===================== LAB CONTENT ===================== -->
 
 ## Enforcing the boundary and proving it
 
@@ -83,6 +103,8 @@ It also documented the counter-example and registered it as `domain-javax-depend
 After adding the new counter-example, the mutation script reported nine killed mutants and no survivors. The new mutant was killed by `domain_classes_should_only_depend_on_domain_and_java_se`, which was the rule we wanted to check.
 
 
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
+
 {% capture counter_example %}{% raw %}Edited src/test/java/com/dreamplace/cde/architecture_rules/counter-examples/domain-javax-dependency.md +34
 Edited src/test/java/com/dreamplace/cde/architecture_rules/counter-examples/counter-examples.json +12
 
@@ -92,6 +114,8 @@ Killed mutants: 9
   - domain-javax-dependency: domain_classes_should_only_depend_on_domain_and_java_se
 Surviving mutants: 0{% endraw %}{% endcapture %}
 {% include agent-message.html role="tool" content=counter_example collapsible="true" summary="Show the new javax counter-example" %}
+
+<!-- ===================== LAB CONTENT ===================== -->
 
 The counter-example document confirmed that `make arch-tests` failed for the expected reason: the domain rule detected the dependency on `javax.sql.DataSource`.
 
@@ -113,6 +137,8 @@ It also ran the project's usual checks: `make test` executed 1,460 tests without
 
 The new counter-example was now part of the architectural mutation suite. If we change the architectural rule again in the future, the script will introduce the same `javax` dependency and check whether the rule still detects it, without having to ask an LLM to generate the counter-example again.
 
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
+
 {% capture final_response %}{% raw %}Updated the architecture rules and architectural documentation to disallow javax dependencies in domain code.
 
 Changes
@@ -125,6 +151,8 @@ Verification
 • Ran make test executing all 1,460 tests with 0 failures.
 • Ran make pmd confirming 0 static analysis violations.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=final_response %}
+
+<!-- ===================== LAB CONTENT ===================== -->
 
 ## Conclusion
 

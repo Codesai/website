@@ -16,11 +16,17 @@ I wanted to understand what had changed, but just looking at that huge list of c
 
 So I asked an agent to **logbook** the commits brought in by the last pull.
 
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
+
 {% capture prompt %}{% raw %}> logbook the commits comming in the last pull{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=prompt %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 The agent then used `pulsum` and the `commit-logbook` skills 
 to turn the commit sequence into a ship’s logbook (I like to see them that way 😅). 
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture plan %}{% raw %}I’ll use the pulsum and commit-logbook skills to identify the commits from the last pull and present them as a nautical logbook.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=plan %}
@@ -40,7 +46,11 @@ to turn the commit sequence into a ship’s logbook (I like to see them that way
 {% capture scope %}{% raw %}The last pull brought in six commits from Toño de la Torre. The pull created a merge commit because the local branch already had the new lab; I’ll log the six incoming commits and note the merge as context.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=scope %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 The agent inspected the Git history to distinguish the incoming commits from the changes I already had locally.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture commit_stats %}{% raw %}• Ran git show --format=fuller --stat --summary c2692a7
   └ .agents/todos/TODO.md | 42 +++++++++++++++++++++++-------------------
@@ -120,10 +130,16 @@ The agent inspected the Git history to distinguish the incoming commits from the
     curl --fail --silent --show-error --output /dev/null "$url"{% endraw %}{% endcapture %}
 {% include agent-message.html role="tool" content=followup_checks collapsible="true" summary="Show follow-up diff and history checks" %}
 
+<!-- ===================== LAB CONTENT ===================== -->
+
 ## The logbook explaining the changes
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% assign logbook_markdown = "_embedded/2026-11-12-last-pull-logbook.md" | read_markdown %}
 {% include agent-message.html role="agent" content=logbook_markdown collapsible="true" summary="Show the agent's original Markdown reply" %}
+
+<!-- ===================== LAB CONTENT ===================== -->
 
 Here is the rendered logbook:
 

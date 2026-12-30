@@ -35,6 +35,8 @@ Let’s see it in action:
 
 ### Assessing the existing tests
 
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
+
 {% capture initial_prompt %}{% raw %}› assess the coverage of frontend/tests/app/pages/forecast/domain/forecastColumns.ts{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=initial_prompt %}
 
@@ -49,10 +51,14 @@ Let’s see it in action:
 {%- endcapture %}
 {% include agent-message.html role="agent" content=skill_selection activity=initial_activity %}
 
+<!-- ===================== POST CONTENT ===================== -->
+
 The agent inferred from my prompt that it should use the skill, without me explicitly mentioning it. 
 It then started inspecting the repository to decide how to proceed. I've omitted some intermediate activity for brevity.
 
 The agent found the spec testing the module and ran our targeted coverage script, `test:coverage:target`.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture coverage_investigation -%}
   {% raw %}• The forecastColumns.spec.ts directly exercises all four exported functions, and buildColumnsFromWeekKey is also used indirectly by forecast event handling. I’m checking both paths now, with line/branch/function metrics and the production branches that the current cases do or do not reach.{% endraw %}
@@ -72,12 +78,16 @@ The agent found the spec testing the module and ran our targeted coverage script
 {%- endcapture %}
 {% include agent-message.html role="agent" content=coverage_investigation activity=coverage_activity %}
 
+<!-- ===================== POST CONTENT ===================== -->
+
 After checking the targeted coverage, the agent considered the branch coverage high enough to justify running mutation testing.
 
 Once mutation testing finished, the agent reported its findings. 
 
 Several mutants survived. The agent assessed which ones revealed weaknesses in the tests 
 (the [relevant mutants](https://codesai.com/posts/2026/02/relevant_mutants_in_a_flash)) and which ones were equivalent or affected unreachable code.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture assessment -%}
   {% raw %}
@@ -101,12 +111,18 @@ Other survivors were either equivalent (slice(+2) behaves like slice(-2) for fou
 {%- endcapture %}
 {% include agent-message.html role="agent" content=assessment %}
 
+<!-- ===================== POST CONTENT ===================== -->
+
 The agent concluded its assessment with this verdict about regression protection:
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture verdict -%}
   {% raw %}Verdict: Insufficiently covered for high-confidence regression protection, despite excellent line/function coverage.{% endraw %}
 {%- endcapture %}
 {% include agent-message.html role="agent" content=verdict %}
+
+<!-- ===================== POST CONTENT ===================== -->
 
 What's interesting here is that the module already had very high statement and function coverage, but mutation testing still revealed two meaningful gaps in the tests.
 
@@ -116,12 +132,18 @@ I then asked the agent to improve the protection against regressions without cha
 I wanted to avoid the problems I described in my [previous post](https://codesai.com/posts/2026/04/agents-blindly-killing-mutants) 
 about agents blindly trying to kill surviving mutants.
 
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
+
 {% capture improvement_prompt -%}
   {% raw %}› kill the mutants you can without changing any production code (types or interfaces){% endraw %}
 {%- endcapture %}
 {% include agent-message.html role="user" content=improvement_prompt %}
 
+<!-- ===================== POST CONTENT ===================== -->
+
 The agent started adding tests to kill the relevant surviving mutants. I've omitted some intermediate activity for brevity:
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture test_improvement -%}
   {% raw %}• I’ll update only the forecast-column tests, targeting the mutation survivors that represent real behavior gaps. I’m reading the frontend test-writing guidance first, then I’ll add focused cases, rerun coverage and mutation testing, and leave production types/interfaces untouched.{% endraw %}
@@ -151,7 +173,11 @@ The agent started adding tests to kill the relevant surviving mutants. I've omit
 {%- endcapture %}
 {% include agent-message.html role="agent" content=test_improvement activity=implementation_activity %}
 
+<!-- ===================== POST CONTENT ===================== -->
+
 The agent then reran mutation testing to check whether the new tests killed the relevant mutants:
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture focused_test_result %}{% raw %}• The focused suite now has 17 passing tests. The added cases cover strict week-key anchoring, the runtime nullish fallback, and generation from a non-first ISO week; I’m rerunning mutation testing to distinguish killed survivors from equivalent or unreachable mutations{% endraw %}{% endcapture %}
 
@@ -163,13 +189,21 @@ The agent then reran mutation testing to check whether the new tests killed the 
 
 {% include agent-message.html role="agent" content=focused_test_result activity=second_mutation_messages %}
 
+<!-- ===================== POST CONTENT ===================== -->
+
 After a while, the agent reported that the new tests had killed all the relevant surviving mutants and classified the remaining ones as behaviorally equivalent<a href="#nota2"><sup>[2]</sup></a>.
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture mutation_result %}{% raw %}• Mutation testing improved from 48 to 52 killed mutants, raising the mutation score from 87.72% to 94.74%. The three remaining survivors are equivalent for the public behavior: the nullish fallback still produces an invalid key either way, removing the ISO-date
   normalization block preserves the derived week key, and slice(+2) equals slice(-2) for four-digit years. I’m formatting and running the frontend completion gate now.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=mutation_result %}
 
+<!-- ===================== POST CONTENT ===================== -->
+
 The agent then ran the final validation gate and summarized the changes:
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture validation %}{% raw %}• Ran npm run agent-validate…{% endraw %}
 {% endcapture %}
@@ -192,9 +226,13 @@ The agent then ran the final validation gate and summarized the changes:
   - npm run agent-validate passed: lint, 332 tests, and production build.{% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=completion_summary %}
 
+<!-- ===================== POST CONTENT ===================== -->
+
 ### Examining the remaining mutants
 
 I wanted to understand why the remaining mutants had survived, so I asked the agent to explain them:
+
+<!-- ==================== AGENT TRANSCRIPT ==================== -->
 
 {% capture survivors_prompt %}{% raw %}› what about the remaining survivors? tell me about them{% endraw %}{% endcapture %}
 {% include agent-message.html role="user" content=survivors_prompt %}
@@ -230,6 +268,8 @@ Therefore this mutation is equivalent under the current four-digit year contract
 None currently indicates a missing behavioral assertion. Killing them would require tests coupled to intermediate implementation details or changing the production contract.
 {% endraw %}{% endcapture %}
 {% include agent-message.html role="agent" content=survivor_explanation %}
+
+<!-- ===================== POST CONTENT ===================== -->
 
 The agent explained why each mutant had survived. I agreed with its assessment that trying to kill them would only lead to tests coupled to implementation details.
 
