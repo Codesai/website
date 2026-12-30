@@ -63,6 +63,96 @@
     font: inherit;
   }
 
+  &__markdown {
+    min-width: 0;
+    color: #29292e;
+    font-size: pxToRem(16);
+    line-height: 1.6;
+    overflow-wrap: break-word;
+
+    > :first-child {
+      margin-top: 0;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      margin: 1.15rem 0 0.5rem;
+      color: #1f2d30;
+      font-family: $lekton;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    h1 { font-size: pxToRem(21); }
+    h2 { font-size: pxToRem(19); }
+    h3 { font-size: pxToRem(17); }
+    h4, h5, h6 { font-size: pxToRem(16); }
+
+    p, ul, ol, blockquote, pre, div.highlighter-rouge {
+      margin: 0 0 0.85rem;
+    }
+
+    hr {
+      border: 0;
+      border-top: 1px solid var(--agent-message-border);
+      margin: 1rem 0;
+    }
+
+    p {
+      overflow: visible;
+    }
+
+    ul, ol {
+      padding-inline-start: 1.4rem;
+    }
+
+    li {
+      margin-bottom: 0.35rem;
+    }
+
+    li:last-child {
+      margin-bottom: 0;
+    }
+
+    blockquote {
+      margin-inline: 0;
+      padding: 0.25rem 0.9rem;
+      border-left: 3px solid var(--agent-message-accent);
+      background: rgba(255, 255, 255, 0.65);
+      font-size: inherit;
+    }
+
+    code {
+      font-size: 88%;
+    }
+
+    pre {
+      max-width: 100%;
+      overflow-x: auto;
+      padding: 0.8rem 1rem;
+      border: 1px solid var(--agent-message-border);
+      border-radius: 4px;
+      background: #fff;
+      font-size: pxToRem(13.5);
+      line-height: 1.5;
+
+      code {
+        padding: 0;
+        border-radius: 0;
+        background: transparent;
+        color: inherit;
+        font-size: inherit;
+      }
+    }
+
+    .highlighter-rouge pre {
+      margin: 0;
+    }
+  }
+
   &__table {
     margin-block: 0.75rem;
     max-width: 100%;
@@ -169,6 +259,11 @@
 
     &__content {
       font-size: pxToRem(13);
+    }
+
+    &__markdown {
+      font-size: pxToRem(15);
+      line-height: 1.55;
     }
   }
 

@@ -67,4 +67,22 @@ LIQUID
 assert(rendered_attached_activity.include?("<div class=\"agent-message__activity\">"), "agent-message did not attach activity")
 assert(rendered_attached_activity.match?(/agent-message--agent.*agent-message--tool/m), "attached activity did not keep the tool message")
 
+rendered_markdown_message = render(site, <<~LIQUID)
+  {% capture intro %}{% raw %}## Heading
+
+  See **bold** and `Paths<TState>`.{% endraw %}{% endcapture %}
+  {% capture table %}{% raw %}
+  | Mutant | Result |
+  | --- | --- |
+  | `"foo" → ""` | **Survived** |
+  {% endraw %}{% endcapture %}
+  {% capture outro %}{% raw %}- Item with `code`{% endraw %}{% endcapture %}
+  {% include agent-message.html role="agent" render_markdown="true" content=intro table=table table_label="Example table" after_table=outro %}
+LIQUID
+assert(rendered_markdown_message.include?("<div class=\"agent-message__markdown\">"), "agent-message did not render markdown wrapper")
+assert(rendered_markdown_message.include?("<strong>bold</strong>"), "agent-message did not render markdown bold")
+assert(rendered_markdown_message.match?(/<code[^>]*>Paths&lt;TState&gt;<\/code>/), "agent-message did not escape generics inside inline code")
+assert(!rendered_markdown_message.include?("&amp;quot;"), "agent-message double-escaped quotes inside table code")
+assert(rendered_markdown_message.match?(/<li>Item with <code[^>]*>code<\/code><\/li>/), "agent-message did not render markdown after_table")
+
 puts "Agent transcript include checks passed."

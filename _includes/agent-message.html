@@ -8,19 +8,35 @@
     {% assign role = "agent" %}
     {% assign label = "🤖 Agent" %}
 {% endcase %}
+{% assign render_markdown = false %}
+{% if include.render_markdown == true or include.render_markdown == "true" %}
+  {% assign render_markdown = true %}
+{% endif %}
 <article class="agent-message agent-message--{{ role }}" aria-label="{{ label }}" data-agent-message-label="{{ label }}">
   {% if include.collapsible == true or include.collapsible == "true" %}
   <details class="agent-message__details"{% if include.open == true or include.open == "true" %} open{% endif %}>
     <summary>{{ include.summary | default: label | escape }}</summary>
   {% endif %}
+  {% if render_markdown %}
+  <div class="agent-message__markdown">
+    {{ include.content | markdownify }}
+  </div>
+  {% else %}
   <pre class="agent-message__content"><code>{{ include.content | escape }}</code></pre>
+  {% endif %}
   {% if include.table %}
   <div class="agent-message__table" role="region" aria-label="{{ include.table_label | default: 'Transcript table' | escape }}" tabindex="0">
-    {{ include.table | escape | markdownify }}
+    {{ include.table | markdownify }}
   </div>
   {% endif %}
   {% if include.after_table %}
+  {% if render_markdown %}
+  <div class="agent-message__markdown">
+    {{ include.after_table | markdownify }}
+  </div>
+  {% else %}
   <pre class="agent-message__content"><code>{{ include.after_table | escape }}</code></pre>
+  {% endif %}
   {% endif %}
   {% if include.activity %}
   <div class="agent-message__activity">
