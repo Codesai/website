@@ -15,9 +15,9 @@ small_image: small-types-test.jpg
 
 This post shows something that we learned while we were still iterating the adapters to type paths to both read and write values from the app state that we described in [our previous post]({% post_url 2026-12-16-typed-reffects-application-adapters %}).
 
-While applying our [test coverage improvement skill]({% post_url 2026-11-09-a-test-coverage-improvement-skill %}), the agent identified a superfluous surviving mutant that shouldn't be killed by writing tests, suggesting we kill it by simplifying the code instead, and flagged two tests it had just written that might be ossifying unnecessary defensive behavior.
+While applying our [test coverage improvement skill]({% post_url 2026-11-09-a-test-coverage-improvement-skill %}), the agent identified a superfluous surviving mutant that shouldn't be killed by writing tests, suggesting we kill it by simplifying the code instead, and flagged two tests it had just written that might be ossifying unnecessary defensive behavior<a href="#nota1"><sup>[1]</sup></a>.
   
-However, its report also surfaced something we thought couldn't happen, and that we'd need to examine carefully.
+However, its report also showed something we thought couldn't happen, and that we needed to examine carefully.
 
 Let's see an excerpt of the agent's output:
 
@@ -51,17 +51,17 @@ Of the 8 survivors, 1 should be ignored, 1 killed by deletion, 6 are your ruling
 
 <!-- ===================== POST CONTENT ===================== -->
 
-Part of the agent's report was clear and right on target. Following the concepts of [Relevant Mutants]({% post_url 2024-07-22-relevant-mutants %}), several findings didn't point to missing tests at all, but to superfluous or unreachable code and noise instead:
+Part of the agent's report made complete sense. Following the ideas from [Relevant Mutants]({% post_url 2024-07-22-relevant-mutants %}), several findings pointed to superfluous or unreachable code and noise rather than missing tests:
   
 - The `params` path extraction (*Superfluous*): `changedHandler` never read `params`, so extracting it changed no behavior. The right fix was removing unused code, not writing a test.
 - The event ID replaced with `""` (*Not a test signal*): event IDs are plain strings, and dispatch and registration shared the same constant, so the mutation didn't affect the tested behavior.
-- The two tests flagged by the agent in its self-audit: the agent realized both fell into the same category as `params`, appearing to pin (ossify in its words) unreachable or unnecessary defensive behavior and making them candidates for removal.
+- The two tests flagged by the agent in its self-audit: the agent realized both fell into the same category as `params`, because they seemed to ossify (in its words) unreachable or unnecessary defensive behavior, so we should probably remove them.
   
 Another surviving mutant pointed to a different issue, a real coverage gap in the wiring:
   
 - Replacing the extraction map with an empty object (`typedState.get({})`): this removed all the extracted values, showing that the extraction wiring wasn't covered by the tests. Even with strict path types, an empty object still satisfies the expected map type, so tightening the path types wouldn't catch it.             
   
-What really jumped out, though, were the mutants that shouldn't have been there at all: the five path-string mutants for `cells`, `dirtyKeys`, `columns`, `editable`, and `revision`, and the `params` path-string mutant too<a href="#nota1"><sup>[1]</sup></a>.
+What caught our attention, though, were the mutants that shouldn't have been there at all: the five path-string mutants for `cells`, `dirtyKeys`, `columns`, `editable`, and `revision`, and the `params` path-string mutant too<a href="#nota2"><sup>[2]</sup></a>.
   
 In all six cases, mutation testing replaced valid application state paths with invalid ones (such as `""`), yet the code still compiled.
 
@@ -120,11 +120,13 @@ I've changed nothing. This is a shared type declaration, it touches 13 files, an
 
 The agent confirmed that the hole wasn't at the call site, but one level up in `src/types/reffects-store.d.ts`: `Paths<TState>` was only used in the declaration of `set`, while `get` accepted arbitrary strings (`Record<string, (string | number)[] | string>`). Because `reffects-store` performs no runtime path validation and returns `undefined` for missing segments, a typo in a `get` path would compile cleanly and be silently absorbed by the handler's fallbacks (`|| {}`, `|| []`, `|| 0`).
   
-With that uncovered, the agent withdrew its earlier suggestion to kill the path-string mutants with integration tests, acknowledging it had been treating a shared type-safety hole as individual missing test cases. Instead, it proposed tightening `get` to `Record<string, Paths<TState>>`, closing the gap across all 17 `get` call sites in 13 files and turning the path-string mutants into compilation errors, while noting that tightening the type still wouldn't catch the valid-but-unused `params` extraction or an empty `typedState.get({})` call.
+Once we saw this, the agent withdrew its earlier suggestion to kill the path-string mutants with integration tests, since the real problem was a shared type-safety hole rather than six missing test cases.
+
+Instead, it proposed tightening `get` to `Record<string, Paths<TState>>`. That would protect all 17 `get` call sites across 13 files and turn the path-string mutants into compilation errors. However, as the agent noted, tightening the type still wouldn't catch the valid-but-unused `params` extraction or an empty `typedState.get({})` call.
 
 ## A relative import was hiding the problem
 
-We told the agent to fix it. It was a really tricky one…, but, after a lot of trial and error, it did it<a href="#nota2"><sup>[2]</sup></a>.
+We told the agent to fix it. It was a really tricky one…, but, after a lot of trial and error, it did it<a href="#nota3"><sup>[3]</sup></a>.
 
 <!-- ==================== AGENT TRANSCRIPT: Fix report ==================== -->
 
@@ -173,17 +175,17 @@ The `params` path-string mutant is now a CompileError — but that is *not* the 
 
 Fixed! Now the compiler could once again detect paths that didn't exist in the application state, and all six path-string mutants that had survived were now compilation errors.
   
-The root cause turned out to be surprisingly subtle: TypeScript doesn't allow relative imports inside an ambient module declaration in a `.d.ts` file (error `TS2439`). Because `skipLibCheck` was enabled, the compiler silently hid that error in `reffects-store.d.ts`, so `Paths<TState>` wasn't actually enforcing anything there. Moving `StateBatteries<TState>` into a regular TypeScript module (`src/types/state-batteries.ts`) made importing `Paths` legal, while declaring `state` as `unknown` in `reffects-store.d.ts` made the untyped library boundary explicit.
-  
-While fixing `get`, the agent also uncovered an unwelcome surprise: `set` had been silently broken too, for the exact same `TS2439` reason.
+The root cause was subtle. TypeScript doesn't allow relative imports inside an ambient module declaration in a `.d.ts` file (error `TS2439`). Because `skipLibCheck` was enabled, the compiler silently hid that error in `reffects-store.d.ts`, so `Paths<TState>` wasn't actually checking anything there. Moving `StateBatteries<TState>` into a regular TypeScript module (`src/types/state-batteries.ts`) made importing `Paths` legal, and declaring `state` as `unknown` in `reffects-store.d.ts` made it clear that the library itself has no types.
+
+While fixing `get`, the agent also found out that `set` had been broken too, for the exact same `TS2439` reason.
 
 Even though its declaration looked reassuring, none of our 67 `set` call sites had actually been path-checked. Fortunately, all 67 paths were already right, and from that point on, typos in either `get` or `set` would fail compilation instead of failing silently at runtime.
-  
-Path checking on `get` had worked when we first implemented it, yet an agent had weakened it without us noticing, and that could happen again.
+
+Path checking on `get` had worked when we first implemented it, but an agent had weakened it without us noticing, and that could happen again.
 
 ## Protecting the generic types against regressions
 
-Once the gap in the types was fixed, we wanted a way to guard those generic types against regressions.
+Once the gap in the types was fixed, we wanted a way to protect those generic types against regressions.
 
 The problem was that I had never tested anything like this before.
 
@@ -212,7 +214,7 @@ That means the path `"forecast.scenario.dirtykey"` cannot be assigned to the val
 
 That was so cool. I'd have to study it quite a bit before it stopped feeling like magic.
 
-These are the tests we ended up with for the typed paths in the Reffects wrappers, after refactoring an earlier version while writing this post<a href="#nota3"><sup>[3]</sup></a>:
+These are the tests we ended up with for the typed paths in the Reffects wrappers, after refactoring an earlier version while writing this post<a href="#nota4"><sup>[4]</sup></a>:
 
 ```typescript
 import { describe, expectTypeOf, it } from "vitest";
@@ -339,21 +341,23 @@ We split these tests into two groups so they stay decoupled from concrete `AppSt
 
 - Decoupled tests (`Paths` and `StateBatteries` on `FakeState`): check the generic type logic against a small, controlled state type. They verify that valid top-level and nested paths are accepted, typos are rejected, opaque built-ins (arrays, `Map`s, `Date`s) are not descended into, and `StateBatteries.get` and `StateBatteries.set` actually enforce `Paths<TState>`.
 
-- Wiring tests (`typedState` and `typedStore`): testing `Paths<FakeState>` and `StateBatteries<FakeState>` alone would not have caught the bug in this post, because `Paths<T>` itself was never broken, whereas the wiring to the application wrappers was. These wiring checks verify that `typedState.get`, `typedState.set`, `typedStore.getState`, and `typedStore.setState` stay connected to `Paths<AppState>`, do not widen to `string` or `any`, do not collapse to `never` from a hidden `skipLibCheck` error, and reject `"nonexistent.path"`, all without naming a single concrete field from `AppState`.
+- Wiring tests (`typedState` and `typedStore`): testing `Paths<FakeState>` and `StateBatteries<FakeState>` alone would not have caught the bug in this post, because `Paths<T>` itself was never broken, whereas the wiring to the application wrappers was. These wiring checks verify that `typedState.get`, `typedState.set`, `typedStore.getState`, and `typedStore.setState` stay connected to `Paths<AppState>`, do not widen to `string` or `any`, do not collapse to `never` from a hidden `skipLibCheck` error, and reject `"nonexistent.path"`. Notice that none of these wiring checks depend on any specific field of `AppState`.
 
-There is an important detail about these tests that I also only learned while writing this post: at runtime, Vitest's `expectTypeOf` is a no-op proxy, because TypeScript erases types before JavaScript runs. Running `vitest run` by itself (without `--typecheck` or a separate `tsc` step) would quietly stay green even with broken type assertions, so running `typecheck:test` (`tsc --project tsconfig.test.json --noEmit`) before Vitest inside our `test` and `agent-validate` scripts is what actually enforces them.
+There is an important detail about these tests that I also only learned while writing this post: at runtime, Vitest's `expectTypeOf` is a no-op proxy, because TypeScript erases types before JavaScript runs. Running `vitest run` by itself (without `--typecheck` or a separate `tsc` step) would still pass even if some type assertions were broken, so running `typecheck:test` (`tsc --project tsconfig.test.json --noEmit`) before Vitest inside our `test` and `agent-validate` scripts is what actually checks them.
 
 ## Conclusions
 
 Examining the surviving mutants led us to a problem we hadn't been looking for. We knew enough about our codebase to recognize that invalid state paths compiling successfully contradicted our mental model: we thought the wrappers already protected us against those mistakes. That contradiction made us question the types instead of simply adding integration tests to kill the mutants (as the agent was suggesting).
 
-The investigation uncovered a gap in declarations an agent had introduced while working on other changes: `get` accepted arbitrary strings, and a relative import of `Paths` inside an ambient module declaration was silently neutralized by `skipLibCheck`, leaving even `set` unchecked. The declarations looked reassuring, but they weren't providing the guarantees we thought they were: at runtime, an invalid path could return `undefined`, which the handler's defensive fallbacks would silently absorb. Moving `StateBatteries<TState>` into a regular module and making the untyped library boundary explicit turned six surviving path-string mutants into compilation errors, and made path checking work for `set` for the first time (all 67 existing call sites passed without changes).
+The investigation showed a gap in the declarations that an agent had introduced while working on other changes. `get` accepted arbitrary strings, and a relative import of `Paths` inside an ambient module declaration was hidden by `skipLibCheck`, so `set` wasn't actually being checked either. The declarations looked fine, but they weren't protecting us as we thought. At runtime, an invalid path could return `undefined`, and the handler's defensive fallbacks would hide the mistake.
 
-To protect those guarantees against silent regressions, we added type-level tests with Vitest's `expectTypeOf` and a derived `Assignable` boolean type, enforced by running `typecheck:test` before Vitest. Splitting them into decoupled tests for the generic helpers and minimal wiring tests for `typedState` and `typedStore` guards both the type logic and its connection to the real wrappers without coupling the suite to specific `AppState` fields.
+Moving `StateBatteries<TState>` into a regular module and declaring `state` as `unknown` in the shim fixed both problems. Six surviving path-string mutants became compilation errors, and path checking started working for `set` for the first time (all 67 existing call sites passed without changes).
+
+To protect these types against regressions, we added type tests using Vitest's `expectTypeOf` and a derived `Assignable` boolean type, which are checked by running `typecheck:test` before Vitest. By splitting them into decoupled tests for the generic helpers and small wiring tests for `typedState` and `typedStore`, we can test both the type logic and how it is wired to the wrappers without coupling the tests to specific fields of `AppState`.
 
 I was amazed by how the agent investigated the gap, worked through the declaration problem, and wrote tests for generic types that still felt like magic to me. My knowledge of the system helped me spot that something was wrong; the agent helped investigate and fix details I didn't yet understand well enough. That experience, several months ago, encouraged me to study TypeScript and these recursive and conditional generic types more deeply, so I could understand, review, and explain the protection we were relying on. As part of that study, I read *Essential TypeScript* by Adam Freeman ([reading list](https://garajeando.blogspot.com/2026/12/books-i-read-january-november-2026.html)) and wrote the two previous posts on Codesai's blog: [Using Reffects from TypeScript]({% post_url 2026-12-14-typing-reffects-for-typescript %}) and [Making Reffects Safer to Use with TypeScript Adapters and a Decorator]({% post_url 2026-12-16-typed-reffects-application-adapters %}).
 
-In the end, writing these last three posts (counting this one) has been an exercise in reducing my [comprehension debt](https://codemanship.wordpress.com/2025/09/30/comprehension-debt-the-ticking-time-bomb-of-llm-generated-code/), learning and trying to explain how the types that an AI agent created actually work. That effort paid off directly in the code itself: while writing this post, I realized our original type tests were coupled to `AppState` and refactored them, and I learned what actually enforces `expectTypeOf` in our validation pipeline.
+In the end, writing these last three posts (counting this one) has been an exercise in reducing my [comprehension debt](https://codemanship.wordpress.com/2025/09/30/comprehension-debt-the-ticking-time-bomb-of-llm-generated-code/), by learning and trying to explain how the types that an AI agent created actually work. That exercise also helped us improve the code: while writing this post, I realized our original type tests were coupled to `AppState` and refactored them, and I learned what actually checks `expectTypeOf` in our validation scripts.
 
 ## Acknowledgements
 
@@ -381,16 +385,20 @@ Thanks to [Tima Miroshnichenko](https://www.pexels.com/@tima-miroshnichenko/) fo
 
 - [Relevant mutants]({% post_url 2024-07-22-relevant-mutants %}), [Manuel Rivero](https://www.linkedin.com/in/manuel-rivero-54411271/)
 
+- [An Expensive Errand: Chasing 100% Mutation Coverage with an Agent Can Make Your Test Suite Worse]({% post_url 2026-04-21-agents-blindly-killing-mutants %}), [Manuel Rivero](https://www.linkedin.com/in/manuel-rivero-54411271/)
+
 ## Notes
 
-<a name="nota1"></a> [1] Even though extracting `params` was unnecessary, its original path was valid; whether an extraction is useful and whether its path is valid are separate questions.
+<a name="nota1"></a> [1] Notice how the skill was protecting us from the problems we described in [An Expensive Errand: Chasing 100% Mutation Coverage with an Agent Can Make Your Test Suite Worse]({% post_url 2026-04-21-agents-blindly-killing-mutants %}). Instead of blindly writing tests to kill every surviving mutant, the agent classified each one, suggested removing unused code for `params`, left the event ID mutant alone, and even questioned two tests it had just added.
 
-<a name="nota2"></a> [2] This was one of the first times an agent's work genuinely impressed me. It was September 30th, and it has happened quite a few more times since then.
+<a name="nota2"></a> [2] Even though extracting `params` was unnecessary, its original path was valid; whether an extraction is useful and whether its path is valid are separate questions.
 
-<a name="nota3"></a> [3] While writing this post, we realized that the tests we had originally written back in September asserted directly against real `AppState` paths (such as `forecast.scenario.dirtyKeys` and `forecast.page.standards`). Coupling type tests to real application paths creates two problems:
+<a name="nota3"></a> [3] This was one of the first times an agent's work genuinely impressed me. It was September 30th, and it has happened quite a few more times since then.
+
+<a name="nota4"></a> [4] While writing this post, we realized that the tests we had originally written back in September asserted directly against real `AppState` paths (such as `forecast.scenario.dirtyKeys` and `forecast.page.standards`). Coupling type tests to real application paths creates two problems:
 
 1. Positive assertions break whenever one of those fields is renamed or removed from `AppState`, even when path typing itself is still working fine.
 
-2. Negative edge-case assertions (like rejecting `.concat` on an array or `.get` on a `Map`) can silently go hollow if the parent field is later removed or changed in `AppState`, continuing to pass only because the parent path no longer exists.
+2. Negative edge-case assertions (like rejecting `.concat` on an array or `.get` on a `Map`) can silently stop testing what they were meant to check if the parent field is later removed or changed in `AppState`, because they will keep passing simply because the parent path no longer exists.
 
 We refactored them right away into the split shown in the post: decoupled generic tests plus minimal wiring tests.
