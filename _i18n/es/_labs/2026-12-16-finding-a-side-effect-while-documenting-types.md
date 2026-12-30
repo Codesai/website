@@ -5,7 +5,7 @@ date: 2026-12-16 00:00:00 +01:00
 author: Manuel Rivero
 linkedin: https://www.linkedin.com/in/manuel-rivero-54411271/
 written_in: english
-categories: [Agentic-AI, AI experiments, TypeScript, Effects and Coeffects, Testing, Reffects]
+categories: [Agentic-AI, AI experiments, TypeScript, Effects and Coeffects, Testing, Reffects, Comprehension Debt]
 ---
 
 While writing our [last post]({% post_url 2026-12-14-typing-reffects-for-typescript %}), we were going through the TypeScript declarations that a coding agent had written for our frontend. We wanted to understand them well enough to explain them. This session started with a question about one sentence in an agent-generated explanation of the Reffects type declarations.

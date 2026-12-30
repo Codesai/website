@@ -5,7 +5,7 @@ date: 2026-11-12 13:06:00.000000000 +01:00
 author: Manuel Rivero
 linkedin: https://www.linkedin.com/in/manuel-rivero-54411271/
 written_in: english
-categories: [Agentic-AI, AI experiments, Git]
+categories: [Agentic-AI, AI experiments, Git, Comprehension Debt]
 ---
 
 Today, before pushing my changes to our website, I pulled the latest changes and found a lot I hadn't seen yet:

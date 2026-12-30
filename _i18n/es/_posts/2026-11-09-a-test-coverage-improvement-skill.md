@@ -11,6 +11,7 @@ categories:
   - Testing
   - Agentic-AI
   - Mutation Testing
+  - Comprehension Debt
 author: Manuel Rivero
 linkedin: https://www.linkedin.com/in/manuel-rivero-54411271/
 written_in: english

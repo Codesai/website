@@ -7,7 +7,7 @@ published: true
 author: Manuel Rivero
 linkedin: https://www.linkedin.com/in/manuel-rivero-54411271/
 written_in: english
-categories: [Agentic-AI, AI experiments, TypeScript, Testing, Mutation Testing, Reffects]
+categories: [Agentic-AI, AI experiments, TypeScript, Testing, Mutation Testing, Reffects, Comprehension Debt]
 small_image: small-types-test.jpg
 ---
 
@@ -393,7 +393,7 @@ Thanks to [Tima Miroshnichenko](https://www.pexels.com/@tima-miroshnichenko/) fo
 
 <a name="nota2"></a> [2] Even though extracting `params` was unnecessary, its original path was valid; whether an extraction is useful and whether its path is valid are separate questions.
 
-<a name="nota3"></a> [3] This was one of the first times an agent's work genuinely impressed me. It was September 30th, and it has happened quite a few more times since then.
+<a name="nota3"></a> [3] This was one of the first times an agent's work genuinely impressed me. It was September 30th, and it has happened quite a few more times since then. You can read the English translation of the live Slack messages I sent my colleagues at Codesai that evening in the Raw AI Lab [Watching an Agent Track Down a Type-Safety Hole and Write Type Tests](/labs/2026/12/watching-an-agent-track-down-a-type-safety-hole).
 
 <a name="nota4"></a> [4] While writing this post, we realized that the tests we had originally written back in September asserted directly against real `AppState` paths (such as `forecast.scenario.dirtyKeys` and `forecast.page.standards`). Coupling type tests to real application paths creates two problems:
 
@@ -401,4 +401,4 @@ Thanks to [Tima Miroshnichenko](https://www.pexels.com/@tima-miroshnichenko/) fo
 
 2. Negative edge-case assertions (like rejecting `.concat` on an array or `.get` on a `Map`) can silently stop testing what they were meant to check if the parent field is later removed or changed in `AppState`, because they will keep passing simply because the parent path no longer exists.
 
-We refactored them right away into the split shown in the post: decoupled generic tests plus minimal wiring tests.
+We refactored them right away into the split shown in the post: decoupled generic tests plus minimal wiring tests. You can still see the original September 30th version of the tests in [Watching an Agent Track Down a Type-Safety Hole and Write Type Tests](/labs/2026/12/watching-an-agent-track-down-a-type-safety-hole).
