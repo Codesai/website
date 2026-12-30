@@ -86,6 +86,15 @@ Write new project documentation in English, including reports and plans. Preserv
 {% include slideshare-slides.html src="SLIDESHARE_EMBED_URL" %}
 ```
 
+### Agent Transcripts
+
+Follow [docs/desarrollo/agent-transcripts.md](docs/desarrollo/agent-transcripts.md) when embedding coding-agent transcripts with `agent-message.html` and `agent-details.html`:
+
+- Pass `render_markdown="true"` on `role="agent"` messages that contain structured Markdown (headings, lists, emphasis, or fenced code blocks); keep the default preformatted mode for `role="tool"`, raw CLI prompts, and literal Markdown source.
+- Separate each contiguous transcript block from surrounding prose with HTML comment banners:
+  - Opening: `<!-- ==================== AGENT TRANSCRIPT ==================== -->` (optionally with a short label, e.g. `AGENT TRANSCRIPT: Mutant report`)
+  - Closing (when prose follows): `<!-- ===================== POST CONTENT ===================== -->` in `_posts/` or `<!-- ===================== LAB CONTENT ===================== -->` in `_labs/`.
+
 ### Branch Strategy
 
 ***`main` is the production branch: every push to it deploys to https://www.codesai.com, so it must always be ready to be deployed***

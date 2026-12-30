@@ -114,6 +114,16 @@ this is a direct/indirect test-coverage review.{% endcapture %}
 For one less-important message, add `collapsible="true"`, `summary="Show tool
 activity"`, and optionally `open="true"` to `agent-message.html`.
 
+When a `role="agent"` reply contains structured Markdown (headings, lists,
+emphasis, fenced code blocks), pass `render_markdown="true"` to render `content`
+and `after_table` as formatted HTML instead of raw `<pre><code>` text. Keep the
+default preformatted mode for `role="tool"`, raw CLI prompts, and literal
+Markdown source. Separate contiguous transcript blocks from surrounding article
+prose with HTML comment banners (`<!-- ==================== AGENT TRANSCRIPT ==================== -->`
+and `<!-- ===================== POST CONTENT ===================== -->` or
+`LAB CONTENT` in `_labs/`). See [Coding-agent transcripts](docs/desarrollo/agent-transcripts.md)
+for full examples and rules of thumb.
+
 For a collapsible group, capture the *rendered message includes*, then pass that
 capture to `agent-details.html`. Do not put raw transcript text directly in
 `agent-details.html`: messages must go through `agent-message.html` so they are
